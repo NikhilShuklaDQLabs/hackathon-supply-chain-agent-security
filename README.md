@@ -1,4 +1,6 @@
-# MeriGuard
+<img width="1600" height="1200" alt="image" src="https://github.com/user-attachments/assets/0a7a0572-f287-4f30-bf37-43715fc336b7" /># MeriGuard
+
+![Descriptive alt text](https://dribbble.com/shots/26883355-Colorful-Meerkat-Logo)
 
 MeriGuard is a release review tool for AI agents. It inventories models, datasets, MCP servers and prompts, compares their hashes and approval records with a trusted manifest, flags unexpected changes in MCP tool contracts, and runs predefined safety cases against an agent through mock tools. Each review ends in **pass**, **hold** or **review**, with the evidence stored in a Release Assurance Record.
 
