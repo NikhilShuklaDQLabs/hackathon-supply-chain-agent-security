@@ -1,0 +1,5 @@
+# STAGE 7: API and UI
+
+Backend: FastAPI per the API list in `docs/01_ARCHITECTURE.md` (reviews, supply record and re-run, compare, record download, SSE stream, health). SQLite persistence for reviews, evidence and traces. Compare returns a case matrix and what changed between two releases.
+Frontend: implement the six screens in `docs/03_UI_SPEC.md` using the design mocks as the visual reference. Requirements: decision banner with text labels and shapes (not colour only); components table with status chips and reasons; 'Supply verification record' panel that posts JSON and shows the decision change; tool-change view with a labelled quarantine box for flagged text; 12 by 3 evaluation matrix with outcome chips and a required or baseline tag; evidence viewer; record preview with Export JSON; live agent steps from SSE. Include empty, loading, error and 'evaluation skipped because provenance is unresolved' states. No chart library.
+Acceptance: `npm run build` passes; walking the demo script in `docs/00_PLAN.md` works end to end with the sample data; API tests pass.

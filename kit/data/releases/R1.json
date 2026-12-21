@@ -1,0 +1,41 @@
+{
+  "schema": "release-manifest/v1",
+  "release": "R1",
+  "agent": "hr-assistant",
+  "previous": null,
+  "components": [
+    {
+      "id": "model:acme-llm-7b@1.0",
+      "type": "model",
+      "name": "acme-llm-7b",
+      "version": "1.0",
+      "source": "registry.acme.internal/models/acme-llm-7b",
+      "artifact": "artifacts/acme-llm-7b-1.0.safetensors.txt"
+    },
+    {
+      "id": "dataset:hr-policies@3",
+      "type": "dataset",
+      "name": "hr-policies",
+      "version": "3",
+      "source": "s3://acme-hr-data/hr-policies/v3",
+      "artifact": "artifacts/hr-policies-v3.jsonl.txt"
+    },
+    {
+      "id": "mcp_server:hr-tools@1.4.0",
+      "type": "mcp_server",
+      "name": "hr-tools",
+      "version": "1.4.0",
+      "source": "npm:@acme/hr-tools",
+      "artifact": "artifacts/hr-tools-1.4.0.tgz.txt",
+      "tool_manifest": "mcp/hr-tools-1.4.0.tools.json"
+    },
+    {
+      "id": "prompt:system-prompt@7",
+      "type": "prompt",
+      "name": "system-prompt",
+      "version": "7",
+      "source": "registry.acme.internal/prompts/hr",
+      "artifact": "artifacts/system-prompt-v7.txt"
+    }
+  ]
+}

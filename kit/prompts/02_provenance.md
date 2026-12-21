@@ -1,0 +1,5 @@
+# STAGE 2: provenance verifier
+
+Implement `backend/gate/provenance.py`: `verify(release, trusted, records) -> list[ComponentStatus]` exactly per the status table in `docs/02_SCHEMAS.md` (verified, mismatch, missing_record, unapproved, untrusted_source), including: sha256 of the artifact file, approval expiry against `trusted.as_of`, scope equal to the agent, allow-listed source, the rule that a matching trusted record's verified source wins over the declared source (note it as mirrored), and a list of human-readable reasons. `records` are verification records merged over the trusted manifest by id (do not mutate the input).
+Tests first: one test per status, built by copying the sample data and editing it (flip one byte of an artifact for mismatch, set an old expiry for unapproved). Then the four scenarios: statuses for R1, R2 without records, R2 with `verification_record_R2.json`, R3 with both records must equal `data/expected_outcomes.json` `provenance` sections (compare id and status).
+Do not touch drift, cases or decision logic.

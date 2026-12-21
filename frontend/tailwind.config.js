@@ -1,0 +1,50 @@
+import daisyui from "daisyui";
+
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: ["./index.html", "./src/**/*.{ts,tsx}"],
+  theme: {
+    extend: {
+      fontFamily: {
+        sans: ['"IBM Plex Sans"', "system-ui", "sans-serif"],
+        mono: ['"IBM Plex Mono"', "ui-monospace", "monospace"],
+      },
+      colors: {
+        ink: {
+          950: "#0a0c10",
+          900: "#0f1217",
+          850: "#13171e",
+          800: "#181d25",
+          700: "#232a35",
+          600: "#323b49",
+        },
+        pass: "#3ecfad",
+        hold: "#f0655b",
+        review: "#e3a53b",
+        blocked: "#6f95ff",
+        accent: "#5b8cff",
+      },
+    },
+  },
+  plugins: [daisyui],
+  daisyui: {
+    themes: [
+      {
+        releasegate: {
+          primary: "#5b8cff",
+          secondary: "#3ecfad",
+          accent: "#e3a53b",
+          neutral: "#181d25",
+          "base-100": "#0f1217",
+          "base-200": "#13171e",
+          "base-300": "#232a35",
+          info: "#6f95ff",
+          success: "#3ecfad",
+          warning: "#e3a53b",
+          error: "#f0655b",
+        },
+      },
+    ],
+    logs: false,
+  },
+};

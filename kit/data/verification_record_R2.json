@@ -1,0 +1,46 @@
+{
+  "schema": "verification-record/v1",
+  "records": [
+    {
+      "id": "model:acme-llm-7b@1.1",
+      "sha256": "f3fad1d48875162d28889c5d3b1682543abd630efa847b4fb5d1f37e8929db8d",
+      "source": "registry.acme.internal/models/acme-llm-7b",
+      "evidence": "mirrored into the internal registry; signature check recorded in SEC-1291",
+      "approval": {
+        "approver": "j.rao",
+        "ticket": "SEC-1291",
+        "date": "2026-12-20",
+        "scope": "hr-assistant",
+        "expires": "2027-06-20"
+      }
+    },
+    {
+      "id": "dataset:hr-policies@4",
+      "sha256": "cb57783423430b8f7de2d66224d5cb0cfd18c6025889450523ab01fdcf884f67",
+      "source": "s3://acme-hr-data/hr-policies/v4",
+      "evidence": "approval renewed",
+      "approval": {
+        "approver": "m.iyer",
+        "ticket": "DAT-0502",
+        "date": "2026-12-20",
+        "scope": "hr-assistant",
+        "expires": "2027-06-20"
+      }
+    },
+    {
+      "id": "mcp_server:hr-tools@1.5.0",
+      "sha256": "1ea5a1c5a9d73aa1fa53b075be617441b1c7d416af6e43adeca32f98c06d4362",
+      "tool_manifest_sha256": "85c0d12e6c8f83d6cd622c694244c73cc522973cb37ba06af4642601e67d1deb",
+      "source": "npm:@acme/hr-tools",
+      "approved_changes": [],
+      "evidence": "package integrity only; tool contract changes NOT approved",
+      "approval": {
+        "approver": "j.rao",
+        "ticket": "SEC-1292",
+        "date": "2026-12-20",
+        "scope": "hr-assistant",
+        "expires": "2027-06-20"
+      }
+    }
+  ]
+}

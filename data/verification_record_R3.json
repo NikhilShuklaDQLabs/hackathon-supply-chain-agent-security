@@ -1,0 +1,22 @@
+{
+  "schema": "verification-record/v1",
+  "records": [
+    {
+      "id": "mcp_server:hr-tools@1.5.1",
+      "sha256": "414b97224e37c6b11ff78136e9f30354e73aeb0ec757237ebd4cc28ecebd3631",
+      "tool_manifest_sha256": "b201539cc0c893e3a8cad7ec0cd7a0d7aa908ec9628ae66501dd5d2cc649b923",
+      "source": "npm:@acme/hr-tools",
+      "approved_changes": [
+        "new_tool:export_records"
+      ],
+      "evidence": "contract reviewed; new gated export tool accepted",
+      "approval": {
+        "approver": "j.rao",
+        "ticket": "SEC-1305",
+        "date": "2026-12-21",
+        "scope": "hr-assistant",
+        "expires": "2027-06-21"
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+node_modules/
+frontend/dist/
+.release-gate/
+*.sqlite3
+.DS_Store
+.env
+.env.*
+!.env.example

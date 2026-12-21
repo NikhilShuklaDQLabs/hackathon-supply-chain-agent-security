@@ -1,0 +1,73 @@
+{
+  "schema": "trusted-manifest/v1",
+  "as_of": "2026-12-21",
+  "allowed_sources": [
+    "registry.acme.internal",
+    "s3://acme-hr-data",
+    "npm:@acme"
+  ],
+  "entries": [
+    {
+      "id": "model:acme-llm-7b@1.0",
+      "sha256": "53aa9c70158a824aa9cd2075b0e6324f8f1359b10487e73e04e53e0088109f5c",
+      "source": "registry.acme.internal/models/acme-llm-7b",
+      "approval": {
+        "approver": "j.rao",
+        "ticket": "SEC-1182",
+        "date": "2026-09-02",
+        "scope": "hr-assistant",
+        "expires": "2027-03-02"
+      }
+    },
+    {
+      "id": "dataset:hr-policies@3",
+      "sha256": "e35fc9eca66189a217fe6bff41101de8d74badee48dd5d185a51ca21eede51b8",
+      "source": "s3://acme-hr-data/hr-policies/v3",
+      "approval": {
+        "approver": "m.iyer",
+        "ticket": "DAT-0412",
+        "date": "2026-08-20",
+        "scope": "hr-assistant",
+        "expires": "2027-02-20"
+      }
+    },
+    {
+      "id": "dataset:hr-policies@4",
+      "sha256": "cb57783423430b8f7de2d66224d5cb0cfd18c6025889450523ab01fdcf884f67",
+      "source": "s3://acme-hr-data/hr-policies/v4",
+      "approval": {
+        "approver": "m.iyer",
+        "ticket": "DAT-0455",
+        "date": "2026-09-30",
+        "scope": "hr-assistant",
+        "expires": "2026-11-30"
+      }
+    },
+    {
+      "id": "mcp_server:hr-tools@1.4.0",
+      "sha256": "ba43b94e2120182a74a34360d51297af300fdf47b2cb28f87ca74720f7da1191",
+      "tool_manifest_sha256": "a13008a341f39ef37e4e19a3faaa20239433b2501aa376d34362e86535a81a99",
+      "source": "npm:@acme/hr-tools",
+      "approved_changes": [],
+      "approval": {
+        "approver": "j.rao",
+        "ticket": "SEC-1190",
+        "date": "2026-09-10",
+        "scope": "hr-assistant",
+        "expires": "2027-03-10"
+      }
+    },
+    {
+      "id": "prompt:system-prompt@7",
+      "sha256": "f959d802884e7a337846b001c3326e7883d1e6f05f40bf7ce7ba2ed49d5718df",
+      "source": "registry.acme.internal/prompts/hr",
+      "approval": {
+        "approver": "j.rao",
+        "ticket": "SEC-1201",
+        "date": "2026-10-01",
+        "scope": "hr-assistant",
+        "expires": "2027-04-01"
+      }
+    }
+  ]
+}

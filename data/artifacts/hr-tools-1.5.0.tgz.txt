@@ -1,0 +1,1 @@
+SYNTHETIC PACKAGE @acme/hr-tools 1.5.0
