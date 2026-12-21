@@ -133,14 +133,44 @@ def github_location(name: str) -> str:
     return f"https://github.com/{name}"
 
 
-def choose_location(name: str, head: str) -> tuple[str, Path, str]:
+DEFAULT_LOCAL_SOURCES = "/tmp/meriguard-candidate"
+
+
+def allowed_local_sources() -> list[Path]:
+    """Local repositories that a simulated push may ask MeriGuard to read."""
+    configured = env("WEBHOOK_LOCAL_SOURCES") or DEFAULT_LOCAL_SOURCES
+    paths: list[Path] = []
+    for item in configured.split(","):
+        item = item.strip()
+        if item:
+            paths.append(Path(item).expanduser().resolve())
+    return paths
+
+
+def requested_local_source(payload: dict[str, Any]) -> str | None:
+    """Return the local repository named by a simulated push, if it is allowed."""
+    if not payload.get("release_gate_simulated"):
+        return None
+    requested = payload.get("meriguard_local_repository")
+    if not isinstance(requested, str) or not requested.strip():
+        return None
+    path = Path(requested.strip()).expanduser().resolve()
+    if path not in allowed_local_sources() or not (path / ".git").exists():
+        return None
+    return str(path)
+
+
+def choose_location(name: str, head: str, local_source: str | None = None) -> tuple[str, Path, str]:
     """Pick a readable copy of the repository that contains the pushed commit.
 
+    A local repository named by an allowed simulated push is checked first.
     The connected local checkout is preferred when it already contains the commit.
     Otherwise the GitHub repository is read through the read-only mirror cache, which
     fetches the pushed commits. Neither source repository is modified.
     """
     candidates: list[str] = []
+    if local_source:
+        candidates.append(local_source)
     local = lifecycle.default_agent_repo()
     local_text = str(local)
     if is_github(local_text):
@@ -218,12 +248,23 @@ def handle_push(payload: dict[str, Any], delivery: str | None, wait: bool = Fals
                 "repository": name,
             }
 
-        location, repo, kind = choose_location(name, after)
+        local_source = requested_local_source(payload)
+        location, repo, kind = choose_location(name, after, local_source)
+        if local_source and not _has_commit(repo, after):
+            raise ScanError(f"The local repository {local_source} does not contain the pushed commit {after[:12]}.")
         head_ref = _commit(repo, after) if _has_commit(repo, after) else after
 
+        simulated = bool(payload.get("release_gate_simulated"))
         base_source = "previous commit from the push payload"
         base_ref: str | None = None
-        if SHA_PATTERN.match(before) and before != ZERO_SHA and _has_commit(repo, before):
+        requested_base = payload.get("meriguard_base_ref")
+        if simulated and isinstance(requested_base, str) and requested_base.strip():
+            try:
+                base_ref = _commit(repo, requested_base.strip())
+                base_source = f"baseline {requested_base.strip()} requested by the simulated push"
+            except ScanError:
+                base_ref = None
+        if base_ref is None and SHA_PATTERN.match(before) and before != ZERO_SHA and _has_commit(repo, before):
             base_ref = _commit(repo, before)
         if base_ref is None and _has_commit(repo, head_ref):
             parent = _parent(repo, head_ref)
@@ -248,10 +289,13 @@ def handle_push(payload: dict[str, Any], delivery: str | None, wait: bool = Fals
             "base_source": base_source,
             "pusher": pusher.get("name") if isinstance(pusher, dict) else None,
             "message": head_commit.get("message") if isinstance(head_commit, dict) else None,
-            "simulated": bool(payload.get("release_gate_simulated")),
+            "simulated": simulated,
             "repository_kind": kind,
+            "local_source": local_source,
         }
-        run = lifecycle.start_run(location, base_ref, head_ref, wait=wait, trigger=trigger)
+        requested_agent = payload.get("meriguard_agent_id")
+        agent_id = requested_agent.strip() if simulated and isinstance(requested_agent, str) and requested_agent.strip() else None
+        run = lifecycle.start_run(location, base_ref, head_ref, agent_id, wait=wait, trigger=trigger)
 
     bus.publish(
         "lifecycle_step",

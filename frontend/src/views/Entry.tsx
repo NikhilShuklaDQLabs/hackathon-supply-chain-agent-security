@@ -4,6 +4,7 @@ import { startWorkspaceMode, type WorkspaceMode } from "../workspaceMode";
 import { writeStorage } from "../runSelection";
 import { MeerkatLogo } from "../components/MeerkatAvatar";
 import MeerkatAvatar from "../components/MeerkatAvatar";
+import AppearanceToggle from "../components/AppearanceToggle";
 import { motion, useReducedMotion } from "motion/react";
 import {
   ArrowRight,
@@ -75,10 +76,13 @@ export default function Entry() {
             <div className="text-[11px] text-slate-500">Agent security scanner</div>
           </div>
         </div>
-        <span className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-slate-400 sm:inline-flex">
-          <span className="h-1.5 w-1.5 rounded-full bg-pass" />
-          Local demo workspace
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-slate-400 sm:inline-flex">
+            <span className="h-1.5 w-1.5 rounded-full bg-pass" />
+            Local demo workspace
+          </span>
+          <AppearanceToggle />
+        </div>
       </header>
 
       <main className="relative z-10 mx-auto grid w-full max-w-6xl items-center gap-10 px-5 pb-14 pt-4 sm:px-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-14 lg:pb-20 lg:pt-10">

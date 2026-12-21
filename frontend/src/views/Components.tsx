@@ -103,7 +103,8 @@ function VerificationPanel({ review }: { review: Review }) {
         </div>
         <textarea
           aria-label="Verification record JSON"
-          className="input-rg mono mt-3 min-h-[180px] text-xs"
+          className="input-rg mono verification-json is-expanded mt-3 w-full"
+          rows={Math.max(24, text.split("\n").reduce((lines, line) => lines + Math.max(1, Math.ceil(line.length / 110)), 0) + 1)}
           placeholder='{ "schema": "verification-record/v1", "records": [ ... ] }'
           value={text}
           onChange={(event) => setText(event.target.value)}

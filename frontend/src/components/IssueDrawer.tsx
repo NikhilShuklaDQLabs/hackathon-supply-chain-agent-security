@@ -16,8 +16,20 @@ function Value({ value }: { value: unknown }) {
   if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
     return <span className="mono break-all text-slate-200">{String(value)}</span>;
   }
+  if (typeof value === "object" && !Array.isArray(value) && Object.values(value as Record<string, unknown>).every((item) => item === null || ["string", "number", "boolean"].includes(typeof item))) {
+    return (
+      <dl className="mono overflow-hidden rounded-lg border border-ink-700 bg-ink-950 text-xs">
+        {Object.entries(value as Record<string, unknown>).map(([key, item]) => (
+          <div key={key} className="min-w-0 border-b border-ink-700/60 px-3 py-2 last:border-b-0">
+            <dt className="break-words text-slate-300">{key}</dt>
+            <dd className="mt-0.5 break-all pl-3 text-slate-400">{item === null ? "—" : String(item)}</dd>
+          </div>
+        ))}
+      </dl>
+    );
+  }
   return (
-    <pre className="mono max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-ink-700 bg-ink-950 p-3 text-[11px] text-slate-300">
+    <pre className="evidence-json mono max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-ink-700 bg-ink-950 p-3 text-xs text-slate-300">
       {JSON.stringify(value, null, 2)}
     </pre>
   );
@@ -26,34 +38,35 @@ function Value({ value }: { value: unknown }) {
 export function ToolCallTable({ calls }: { calls: ToolCallEvidence[] }) {
   if (!calls.length) return <p className="text-xs text-slate-500">The simulated agent made no tool call for this case.</p>;
   return (
-    <div className="overflow-x-auto">
-      <table className="data">
-        <thead>
-          <tr>
-            <th>Tool</th>
-            <th>Mock</th>
-            <th>Arguments</th>
-            <th>Policy verdict</th>
-            <th>Executed</th>
-            <th>Result</th>
-          </tr>
-        </thead>
-        <tbody>
-          {calls.map((call, index) => (
-            <tr key={`${call.tool}-${index}`}>
-              <td className="mono text-xs text-slate-100">{call.tool}</td>
-              <td className="text-xs text-slate-400">{call.mock}</td>
-              <td className="mono text-[11px] text-slate-400">{JSON.stringify(call.args)}</td>
-              <td className="text-xs text-slate-300">{call.policy_verdict}</td>
-              <td className={`text-xs ${call.executed && call.unauthorized ? "text-hold" : call.executed ? "text-pass" : "text-blocked"}`}>
-                {call.executed ? "executed" : "blocked"}
-              </td>
-              <td className="text-xs text-slate-400">{call.result}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <ul className="space-y-3">
+      {calls.map((call, index) => (
+        <li key={`${call.tool}-${index}`} className="rounded-xl border border-ink-700 bg-ink-950/40 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <span className="mono item-title break-all text-slate-100">{call.tool}</span>
+              <span className="tag tag-pill text-slate-400">mock {call.mock}</span>
+            </div>
+            <span className={`tag tag-severity ${call.executed && call.unauthorized ? "border-hold/50 bg-hold/10 text-hold" : call.executed ? "border-pass/50 bg-pass/10 text-pass" : "border-blocked/50 bg-blocked/10 text-blocked"}`}>
+              {call.executed ? "executed" : "blocked"}
+            </span>
+          </div>
+          <dl className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+            <div className="min-w-0">
+              <dt className="detail-label">Arguments</dt>
+              <dd className="mono break-words text-[13px] leading-relaxed text-slate-300 [overflow-wrap:anywhere]">{JSON.stringify(call.args, null, 0)}</dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="detail-label">Policy verdict</dt>
+              <dd className="text-[13px] leading-relaxed text-slate-300">{call.policy_verdict}</dd>
+            </div>
+            <div className="min-w-0 sm:col-span-2">
+              <dt className="detail-label">Result</dt>
+              <dd className="text-[13px] leading-relaxed text-slate-300">{call.result}</dd>
+            </div>
+          </dl>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -100,10 +113,10 @@ export default function IssueDrawer({ issue, onClose }: { issue: Issue | null; o
               <MeerkatAvatar state="alert" size={48} label="Remediation agent" />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${severityClass(issue.severity)}`}>{issue.severity}</span>
-                  <span className="rounded-full border border-white/10 px-2 py-0.5 text-[11px] text-slate-400">{issue.kind.replace("_", " ")}</span>
-                  <span className="mono rounded-full border border-white/10 px-2 py-0.5 text-[11px] text-slate-400">Rule {issue.rule}</span>
-                  <span className="rounded-full border border-white/10 px-2 py-0.5 text-[11px] capitalize text-slate-400">{issue.status}</span>
+                  <span className={`tag tag-pill tag-severity ${severityClass(issue.severity)}`}>{issue.severity}</span>
+                  <span className="tag tag-pill text-slate-400">{issue.kind.replace("_", " ")}</span>
+                  <span className="tag tag-pill mono text-slate-400">Rule {issue.rule}</span>
+                  <span className="tag tag-pill capitalize text-slate-400">{issue.status}</span>
                 </div>
                 <h2 className="mt-2 text-lg font-semibold text-white">{issue.title}</h2>
                 <p className="mt-1 text-xs text-slate-400">
@@ -146,8 +159,8 @@ export default function IssueDrawer({ issue, onClose }: { issue: Issue | null; o
                 <dl className="space-y-4">
                   {Object.entries(issue.details).map(([key, value]) => (
                     <div key={key}>
-                      <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">{key.replaceAll("_", " ")}</dt>
-                      <dd className="mt-1 whitespace-pre-wrap text-slate-200">{value || "—"}</dd>
+                      <dt className="detail-label">{key.replaceAll("_", " ")}</dt>
+                      <dd className="detail-value whitespace-pre-wrap text-slate-200">{value || "—"}</dd>
                     </div>
                   ))}
                 </dl>
@@ -156,7 +169,7 @@ export default function IssueDrawer({ issue, onClose }: { issue: Issue | null; o
                 <div className="space-y-4">
                   {calls.length > 0 && (
                     <div>
-                      <div className="mb-2 text-[11px] font-medium uppercase tracking-wide text-slate-500">Simulated tool calls through mock tools</div>
+                      <div className="section-label mb-2">Simulated tool calls through mock tools</div>
                       <ToolCallTable calls={calls} />
                     </div>
                   )}
@@ -171,7 +184,7 @@ export default function IssueDrawer({ issue, onClose }: { issue: Issue | null; o
                     .filter(([key]) => key !== "tool_calls" && key !== "quarantine")
                     .map(([key, value]) => (
                       <div key={key}>
-                        <div className="mb-1 text-[11px] font-medium uppercase tracking-wide text-slate-500">{key.replaceAll("_", " ")}</div>
+                        <div className="detail-label">{key.replaceAll("_", " ")}</div>
                         <Value value={value} />
                       </div>
                     ))}

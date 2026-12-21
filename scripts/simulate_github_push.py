@@ -41,6 +41,7 @@ def main() -> int:
     parser.add_argument("--github-repository", default=None, help="owner/name reported in the payload, default origin of --repo")
     parser.add_argument("--secret", default=os.environ.get("MERIGUARD_GITHUB_WEBHOOK_SECRET") or os.environ.get("RELEASE_GATE_GITHUB_WEBHOOK_SECRET", ""), help="webhook secret used to sign the payload")
     parser.add_argument("--wait", action="store_true", help="wait for the lifecycle scan to finish")
+    parser.add_argument("--agent", default=None, help="limit the webhook review to one agent id, for example finance-agent")
     args = parser.parse_args()
 
     repo = Path(args.repo).expanduser().resolve()
@@ -79,7 +80,12 @@ def main() -> int:
         "head_commit": {"id": after, "message": git(repo, "log", "-1", "--format=%s", after)},
         "commits": [{"id": after, "message": git(repo, "log", "-1", "--format=%s", after)}],
         "release_gate_simulated": True,
+        "meriguard_local_repository": str(repo),
     }
+    if args.before:
+        payload["meriguard_base_ref"] = args.before
+    if args.agent:
+        payload["meriguard_agent_id"] = args.agent
     body = json.dumps(payload).encode("utf-8")
     headers = {
         "Content-Type": "application/json",
@@ -107,7 +113,8 @@ def main() -> int:
     print(json.dumps(result, indent=2))
     if result.get("run_id"):
         print(f"Lifecycle run: {result['run_id']}")
-        print(f"Open http://127.0.0.1:5173/?run={result['run_id']} to view it on the Agent lifecycle screen.")
+        print("MeriGuard received the webhook. The open portal switches to this review and shows a notification in the top-right corner.")
+        print(f"Direct link: http://127.0.0.1:5173/?run={result['run_id']}")
     return 0
 
 

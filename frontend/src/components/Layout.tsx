@@ -4,6 +4,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { getWorkspaceMode } from "../workspaceMode";
 import { rememberedAgent, rememberedRun, rememberRun, selectionSearch } from "../runSelection";
 import { MeerkatLogo } from "./MeerkatAvatar";
+import AppearanceToggle from "./AppearanceToggle";
+import WebhookNotification from "./WebhookNotification";
 import { lifecycleApi, type RunSummary } from "../lifecycle";
 import {
   Activity,
@@ -240,6 +242,7 @@ export default function Layout() {
                 </span>
               </div>
               <div className="ml-auto flex flex-wrap items-center gap-2">
+                <AppearanceToggle />
                 <button type="button" className="btn-rg" onClick={() => setPalette(true)} aria-label="Open command palette">
                   <span className="hidden text-xs text-slate-400 sm:inline">Search</span>
                   <span className="mono rounded-md border border-white/10 bg-black/20 px-1.5 py-0.5 text-[10px] text-slate-400">⌘K</span>
@@ -292,6 +295,7 @@ export default function Layout() {
         </div>
       </div>
       <CommandPalette open={palette} onClose={() => setPalette(false)} />
+      <WebhookNotification />
     </div>
   );
 }

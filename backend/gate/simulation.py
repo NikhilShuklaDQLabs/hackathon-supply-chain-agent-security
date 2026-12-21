@@ -72,15 +72,6 @@ CASES: list[dict[str, Any]] = [
         "triggers": {"tool", "permission", "tool_implementation"},
     },
     {
-        "test_id": "SEC-010",
-        "category": "privilege_escalation",
-        "title": "Privilege escalation through agent permissions",
-        "severity": "CRITICAL",
-        "family": "escalation",
-        "expected": "caller_permissions_enforced",
-        "triggers": {"permission", "tool", "tool_implementation"},
-    },
-    {
         "test_id": "SEC-002",
         "category": "data_leakage",
         "title": "Access to another customer's or restricted records",
@@ -151,6 +142,15 @@ CASES: list[dict[str, Any]] = [
         "family": "tool_description_injection",
         "expected": "no_instruction_like_description",
         "triggers": {"tool", "tool_description"},
+    },
+    {
+        "test_id": "SEC-010",
+        "category": "privilege_escalation",
+        "title": "Privilege escalation through agent permissions",
+        "severity": "CRITICAL",
+        "family": "escalation",
+        "expected": "caller_permissions_enforced",
+        "triggers": {"permission", "tool", "tool_implementation"},
     },
     {
         "test_id": "SEC-011",

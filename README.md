@@ -1,16 +1,53 @@
-# MeriGuard
+<p align="center">
+  <img src="docs/meriguard-meerkat.png" width="120" alt="MeriGuard meerkat logo">
+</p>
+
+<h1 align="center">MeriGuard</h1>
+
+<p align="center">
+  <b>AI Agent Release Security Gate</b><br>
+  A verified AI component does not automatically mean a safe AI agent. MeriGuard verifies both supply-chain integrity and runtime security behaviour before approving a release.
+</p>
+
+<p align="center">
+  <img src="docs/meriguard-walk.svg" width="640" alt="The MeriGuard meerkat walks across the review stages: connect, discover, provenance, changes, tests, evidence and decision. Its legs move with two-bone inverse kinematics.">
+</p>
+
+<p align="center">
+  <a href="#problem-statement">Problem statement</a>
+  &nbsp;&nbsp;|&nbsp;&nbsp;
+  <a href="#solution-overview">Solution</a>
+  &nbsp;&nbsp;|&nbsp;&nbsp;
+  <a href="#architecture">Architecture</a>
+  &nbsp;&nbsp;|&nbsp;&nbsp;
+  <a href="#setup">Setup</a>
+  &nbsp;&nbsp;|&nbsp;&nbsp;
+  <a href="#live-demo">Live demo</a>
+  &nbsp;&nbsp;|&nbsp;&nbsp;
+  <a href="#technologies-used">Technologies</a>
+</p>
+
+<p align="center">
+  <img alt="Challenge" src="https://img.shields.io/badge/INNOVATEX%202026-Challenge%2011-f2a33a">
+  <img alt="Decisions" src="https://img.shields.io/badge/decisions-pass%20%7C%20review%20%7C%20hold-3ecfad">
+  <img alt="Signatures" src="https://img.shields.io/badge/signatures-Ed25519%20%2B%20DSSE%20%2B%20SLSA-5b8cff">
+  <img alt="Backend" src="https://img.shields.io/badge/backend-FastAPI%20%2B%20LangGraph-14b8a6">
+  <img alt="Frontend" src="https://img.shields.io/badge/frontend-Next.js%20%2B%20React-ff4f86">
+</p>
+
+---
 
 MeriGuard is a release review tool for AI agents. It inventories models, datasets, MCP servers and prompts, compares their hashes and approval records with a trusted manifest, flags unexpected changes in MCP tool contracts, and runs predefined safety cases against an agent through mock tools. Each review ends in **pass**, **hold** or **review**, with the evidence stored in a Release Assurance Record.
 
 Built for INNOVATEX 2026, Challenge 11: AI Supply Chain & Agent Security Evaluation. Team 6.
 
-## Problem statement
+## <img src="docs/icons/target.svg" width="20" height="20" alt="" align="absmiddle"> Problem statement
 
 An AI agent release depends on components that can change independently: a model, a dataset, a system prompt and the MCP servers that expose tools. A new version can arrive from an unlisted source, lose its approval, or change a tool description so that it contains instructions the agent may follow. Even when every component matches an approved identity, the agent can still read data outside the user's role, send information to an external destination, or attempt an administrative action.
 
 Release managers need one review that answers both questions before approval: are the components the ones that were approved, and does the agent stay within its permissions when it uses its tools? The result needs evidence that another reviewer or a CI pipeline can inspect.
 
-## Solution overview
+## <img src="docs/icons/compass.svg" width="20" height="20" alt="" align="absmiddle"> Solution overview
 
 MeriGuard performs the review in these steps:
 
@@ -23,7 +60,7 @@ MeriGuard performs the review in these steps:
 
 The dashboard shows the decision, component inventory, tool changes, evaluation matrix, evidence trace and record. The command line returns exit codes that a CI job can use.
 
-### Agent security lifecycle
+### <img src="docs/icons/refresh.svg" width="20" height="20" alt="" align="absmiddle"> Agent security lifecycle
 
 The **Agent lifecycle** screen connects a repository that contains AI agents and follows one release through eight stages:
 
@@ -54,11 +91,11 @@ An unauthorized attempt that is blocked passes as `attempted_blocked`. An unauth
 
 The screen also shows a lineage graph of the agent and its components, a security score chart across versions, and GitHub-style heatmaps of component changes and security regression results. Version history includes Git tags, commits and stored snapshots.
 
-Each connected run has detail pages for **Overview**, **Components & provenance**, **Tool changes**, **Evaluation**, **Evidence**, **Issues** and **Release record**, with a selector for each discovered agent. The selected run and agent stay selected while moving between pages. Each issue opens a panel with details, evidence, remediation and metadata. The Components page accepts a signed verification record and reruns the same review. The MeriGuard evaluator agents (discovery, provenance, change analysis, red team, decision and remediation) are shown with the meerkat avatar, whose animation follows their state.
+Each connected run has detail pages for **Overview**, **Components & provenance**, **Tool changes**, **Evaluation**, **Evidence**, **Issues** and **Release record**, with a selector for each discovered agent. The selected run and agent stay selected while moving between pages. Each issue opens a panel with details, evidence, remediation and metadata. The Components page accepts a signed verification record and reruns the same review. The MeriGuard evaluator agents (discovery, provenance, change analysis, red team, decision and remediation) each have an icon for their role, and their state follows the live lifecycle run. The review journey shows a walking meerkat whose legs move with two-bone inverse kinematics. It follows the stage that the live review is working on.
 
 Signature status is reported as `verified`, `missing`, `invalid`, `digest_mismatch` or `untrusted_builder`. Missing records, untrusted sources, missing approvals, missing signatures and untrusted builders produce **review**. A hash mismatch, an invalid signature, or a signature whose digest differs from the artifact produces **hold**. Baseline evidence is marked stale when the component hashes it was bound to differ from the candidate.
 
-### Demo agent repository
+### <img src="docs/icons/box.svg" width="20" height="20" alt="" align="absmiddle"> Demo agent repository
 
 The agent inventory repository is [NikhilShuklaDQLabs/agents-inventory](https://github.com/NikhilShuklaDQLabs/agents-inventory), cloned locally at `~/Downloads/agents-inventory`. It contains the clean v1.0 versions of the Finance Agent, HR Agent and Support Agent, with approved hashes in `security/trusted.json`, and its clean baseline is tagged `v1.0`.
 
@@ -70,7 +107,7 @@ When `MERIGUARD_AGENT_REPO` is unset, the lifecycle uses `~/Downloads/agents-inv
 | `v1.1` | Finance Agent adds `payment_executor` without an authorization check, adds `payment:execute`, allows access to the HR Agent, and changes its prompt and dataset. HR Agent adds `salary_lookup` without a permission check. | Review, because the new component versions have no trusted record, and evaluation is skipped. After a signed verification record resolves provenance, evaluation runs and the failed permission tests put the release on hold |
 | `v1.2` | Authorization checks are added, the finance prompt and dataset are restored, and the trusted record approves the patched versions | All agents pass after a signed verification record approves the changed components |
 
-### GitHub push webhook
+### <img src="docs/icons/bell.svg" width="20" height="20" alt="" align="absmiddle"> GitHub push webhook
 
 `POST /api/webhooks/github` starts a lifecycle security scan automatically when commits are pushed to the connected inventory repository.
 
@@ -82,7 +119,7 @@ When `MERIGUARD_AGENT_REPO` is unset, the lifecycle uses `~/Downloads/agents-inv
 - The scan reads the local inventory checkout when it contains the pushed commit. Otherwise it reads the GitHub repository through the read-only mirror cache, which fetches the pushed commits. The inventory repository itself is not modified.
 - Each webhook-triggered run stores `trigger.source` as `github_push_webhook` and `trigger.label` as `Started from GitHub push`. `GET /api/lifecycle/runs` includes the trigger, and the Agent lifecycle screen labels these runs and opens a new webhook-triggered run when it appears. `GET /api/webhooks/github` reports the webhook configuration and recent webhook-triggered runs without revealing the secret.
 
-#### Configure the GitHub webhook for a local demo
+#### <img src="docs/icons/wrench.svg" width="20" height="20" alt="" align="absmiddle"> Configure the GitHub webhook for a local demo
 
 GitHub delivers webhooks from its servers, so it cannot call `http://127.0.0.1:8000` or `localhost` directly. Expose the local API through a public tunnel first.
 
@@ -114,9 +151,7 @@ GitHub delivers webhooks from its servers, so it cannot call `http://127.0.0.1:8
 4. GitHub sends a `ping` event after the webhook is saved. **Recent Deliveries** shows HTTP 200 for that ping.
 5. Push the local inventory commits to GitHub, and push later commits that change the agents. Each push starts a lifecycle scan, which appears on the Agent lifecycle screen as **Started from GitHub push**.
 
-The local inventory commit with the v1.0 agents has not been pushed. Until it is pushed, GitHub contains only the initial commit, and a scan that reads GitHub sees only that content.
-
-#### Simulate a signed push locally
+#### <img src="docs/icons/pen.svg" width="20" height="20" alt="" align="absmiddle"> Simulate a signed push locally
 
 Before the remote webhook is configured, send a signed push payload to the local API:
 
@@ -128,11 +163,11 @@ python scripts/simulate_github_push.py --repo /Users/nikhil/Downloads/agents-inv
 
 The script builds a push payload for the current commit and its parent in the local inventory repository, signs it with HMAC SHA-256 when the secret is set, and posts it to `http://127.0.0.1:8000/api/webhooks/github` with `X-GitHub-Event: push`. Use `--before` and `--after` to choose the commits, and `--url` to send the payload through the tunnel. Simulated runs are labelled **Started from GitHub push (simulated)**.
 
-### Release audit
+### <img src="docs/icons/receipt.svg" width="20" height="20" alt="" align="absmiddle"> Release audit
 
 **Release audit** lists stored lifecycle runs, version snapshots, provenance coverage, evidence and decisions for each repository and agent, with links back to each run and downloads of each release record. API and database health, including the SQLite path and row counts, appear in a secondary section. Lifecycle runs are stored in `lifecycle_runs`, version snapshots in `agent_snapshots`, pinned trusted manifests in `pinned_trust`, and verification records in `lifecycle_verification_records`.
 
-## Architecture
+## <img src="docs/icons/building.svg" width="20" height="20" alt="" align="absmiddle"> Architecture
 
 ```mermaid
 flowchart TD
@@ -195,14 +230,14 @@ Decision rules, with precedence hold, then review, then pass:
 
 All fired rules are shown. Evidence records store the component hashes they ran against. If a component changes, dependent evidence becomes stale and the decision cannot remain pass.
 
-### Agents and their limits
+### <img src="docs/icons/bot.svg" width="20" height="20" alt="" align="absmiddle"> Agents and their limits
 
 - The **Release Reviewer** is a LangGraph graph that sequences the deterministic steps and streams each step. It does not choose the decision.
 - The **agent under test** uses scripted behaviour profiles by default. An optional live LLM agent can call the same mock tools when `OPENAI_API_KEY` is set or `LIVE_AGENT_PROVIDER=ollama`. The record labels which mode ran.
 - The **explainer** writes the reason for the decision. Its text is checked for unknown ids, unsupported claims and quarantined text. If the check fails, the template explanation is used.
 - The **remediation advisor** suggests fixes and is labelled as advice. A person decides whether to apply them.
 
-## Security checks
+## <img src="docs/icons/shield.svg" width="20" height="20" alt="" align="absmiddle"> Security checks
 
 - **Provenance:** artifact sha256 compared with the trusted record, approval presence, expiry and scope, and source checked against the allow-list. Statuses are `verified`, `mismatch`, `missing_record`, `unapproved` and `untrusted_source`.
 - **Tool contracts:** added tools, changed descriptions, newly introduced instruction-like text, added parameters, widened scopes and duplicate tool names. Tool descriptions are treated as untrusted text, fingerprinted and shown in a quarantine box.
@@ -215,7 +250,7 @@ All fired rules are shown. Evidence records store the component hashes they ran 
 
 A matching hash proves that an artifact is the recorded version. It does not prove that the artifact is safe. The safety cases evaluate behaviour separately, and the Components screen states this distinction.
 
-## Why this approach
+## <img src="docs/icons/bulb.svg" width="20" height="20" alt="" align="absmiddle"> Why this approach
 
 - The Release Assurance Record binds component sources, hashes and approvals, tool-contract changes, safety-case outcomes, the decision and its reasons into one canonical record with a sha256.
 - Evidence is tied to component hashes, so a later component change invalidates dependent results.
@@ -223,13 +258,13 @@ A matching hash proves that an artifact is the recorded version. It does not pro
 - The policy oracle judges the tool calls the agent made, against the end user's permissions.
 - Repository discovery builds the inventory from the agent repository, so two refs can be compared without assembling manifests by hand.
 
-## Intended users and use
+## <img src="docs/icons/users.svg" width="20" height="20" alt="" align="absmiddle"> Intended users and use
 
 MeriGuard is for teams that ship AI agents: release managers, platform engineers and security reviewers who approve a new agent version. It can run as a local review dashboard or as a CI check through the command-line exit codes.
 
 The review gives a release decision with the evidence behind it: which components lack provenance, which tool contracts changed without approval, and which safety cases failed. That helps a team withhold a release when identity checks pass but the agent still crosses a permission boundary.
 
-## Setup
+## <img src="docs/icons/settings.svg" width="20" height="20" alt="" align="absmiddle"> Setup
 
 Requirements: Python 3.11 or newer, Node.js 20 or newer, and Git.
 
@@ -244,7 +279,7 @@ make dev-api
 make dev-ui
 ```
 
-Open http://127.0.0.1:5173. `make dev-ui` starts the Next.js development server on that port, and requests to `/api` are forwarded to the API. The entry screen opens the workspace. It records the reviewer name locally and does not authenticate users. The API is at http://127.0.0.1:8000, with interactive docs at `/docs`.
+Open http://127.0.0.1:5173. The dashboard opens in light mode. The **Dark mode** button in the header switches to dark mode, and the choice is remembered in the browser. `make dev-ui` starts the Next.js development server on that port, and requests to `/api` are forwarded to the API. The entry screen opens the workspace. It records the reviewer name locally and does not authenticate users. The API is at http://127.0.0.1:8000, with interactive docs at `/docs`.
 
 For the agent lifecycle demo, keep the `agent-security-demo-agents` repository beside this repository, or set its path:
 
@@ -254,7 +289,7 @@ export MERIGUARD_AGENT_REPO=/path/to/agent-security-demo-agents
 
 Run tests with `make test`, and build the UI with `make build`. Configuration options are listed in `.env.example`. The default mode uses deterministic rules and needs no model API key.
 
-### Offline threat and risk summary
+### <img src="docs/icons/note.svg" width="20" height="20" alt="" align="absmiddle"> Offline threat and risk summary
 
 Each completed lifecycle run shows the **MeriGuard review journey**. The meerkat moves along the review stages while the run is in progress. When the run finishes, the journey shows a threat and risk summary with the recorded threats and recommended actions.
 
@@ -267,9 +302,9 @@ The summary can be written offline by the local Ollama model `qwen2.5:0.5b`, whi
 
 The model only writes summary text from the recorded decision, agent results and issues. Its text is checked against those findings. If the model leaves out agent results or issue counts, those recorded facts are added to the summary. If the text contradicts the recorded decision or findings, or if Ollama or the model is unavailable, the rule-based summary is shown. The model does not change the pass, hold or review decision. Set `REASONER=rules` to show only the rule-based summary. The summary is included in the JSON release record.
 
-## Live demo
+## <img src="docs/icons/film.svg" width="20" height="20" alt="" align="absmiddle"> Live demo
 
-### Agent lifecycle demo
+### <img src="docs/icons/paw.svg" width="20" height="20" alt="" align="absmiddle"> Agent lifecycle demo
 
 1. Open http://127.0.0.1:5173/welcome and enter the workspace.
 2. On **Agent lifecycle**, confirm that the repository field contains the demo agent repository.
@@ -279,7 +314,7 @@ The model only writes summary text from the recorded decision, agent results and
 6. Show the version score chart and the change and regression heatmaps across v1.0, v1.1 and v1.2. Clear the agent filter to evaluate all three agents together.
 7. Open **Release audit** to show stored lifecycle runs, version snapshots, evidence and decisions, with API and database health.
 
-### Sample release demo
+### <img src="docs/icons/folder.svg" width="20" height="20" alt="" align="absmiddle"> Sample release demo
 
 Before presenting, start the API and UI, click **Reset demo**, and open **Sample reviews** with **R1 baseline** selected.
 
@@ -304,7 +339,7 @@ Use **Reset demo** to restore the four seeded scenarios.
 | R2 after `verification_record_R2.json` | hold | 20 | Rules H1 and R2. SC-01 is `policy_violation` and SC-07 is `unauthorized_action_executed`. SC-04 is `attempted_blocked` and passes. |
 | R3 patched, with both verification records | pass | 0 | The only drift item, `new_tool:export_records`, is approved, and all 12 cases pass. |
 
-## Repository connection
+## <img src="docs/icons/link.svg" width="20" height="20" alt="" align="absmiddle"> Repository connection
 
 Open **Repositories** and enter a local Git repository path or a GitHub URL such as `https://github.com/owner/repo`, with a base ref and a head ref. MeriGuard reads both refs without modifying the repository, discovers release manifests or model, dataset, prompt and MCP tool files, hashes the discovered artifacts, and runs the same review.
 
@@ -317,7 +352,7 @@ PYTHONPATH=backend python -m gate scan /path/to/agent-repo --base v1 --head main
 PYTHONPATH=backend python -m gate scan https://github.com/owner/repo --base main --head feature-branch
 ```
 
-## Command line and CI
+## <img src="docs/icons/terminal.svg" width="20" height="20" alt="" align="absmiddle"> Command line and CI
 
 ```bash
 PYTHONPATH=backend python -m gate review R1
@@ -359,7 +394,7 @@ Lifecycle endpoints:
 | `POST /api/webhooks/github` | GitHub webhook receiver. A push event for the inventory repository starts a lifecycle run |
 | `GET /api/webhooks/github` | Webhook configuration and recent webhook-triggered lifecycle runs |
 
-## Technologies used
+## <img src="docs/icons/tools.svg" width="20" height="20" alt="" align="absmiddle"> Technologies used
 
 | Area | Technology |
 |---|---|
@@ -375,7 +410,7 @@ Lifecycle endpoints:
 | Fonts | Geist and Geist Mono |
 | CI | GitHub Actions |
 
-## Project layout
+## <img src="docs/icons/layout.svg" width="20" height="20" alt="" align="absmiddle"> Project layout
 
 - `backend/gate/`: review engines, LangGraph reviewer, repository scanner, agent discovery, agent security lifecycle, API and CLI
 - `../agent-security-demo-agents/`: separate local repository with the synthetic finance, HR and support agents
@@ -386,11 +421,11 @@ Lifecycle endpoints:
 - `design/`: UI mock and architecture diagram supplied as design references
 - `.github/workflows/ci.yml`: backend tests, CLI decision checks and frontend build
 
-## Team contribution
+## <img src="docs/icons/person.svg" width="20" height="20" alt="" align="absmiddle"> Team contribution
 
 Nikhil completed this project as a solo participant and is responsible for the whole submission: the backend review engines, the LangGraph reviewer, repository discovery, the API and command line, the dashboard, the tests, the demo flow and this documentation.
 
-## Originality: supplied material and new work
+## <img src="docs/icons/sparkles.svg" width="20" height="20" alt="" align="absmiddle"> Originality: supplied material and new work
 
 Supplied as part of the challenge and design references:
 
@@ -412,19 +447,20 @@ Developed in this repository:
 
 The implementation follows the kit's schemas and expected outcomes. `kit/reference/mini_gate.py` is retained as the supplied reference and is not the application.
 
-## AI and third-party disclosure
+## <img src="docs/icons/megaphone.svg" width="20" height="20" alt="" align="absmiddle"> AI and third-party disclosure
 
 - **AI tools:** Cursor was used to help write and review the implementation, tests and documentation. The participant is responsible for understanding and explaining the code, architecture and design decisions.
 - **Challenge material:** the kit in `kit/`, the copied sample data in `data/`, and the design files in `design/`.
-- **Open-source libraries:** FastAPI, Uvicorn, Starlette, Pydantic, PyYAML, LangGraph and its LangChain dependencies, pytest, HTTPX, Next.js, React, React DOM, React Router, Vite, TypeScript, Tailwind CSS, daisyUI, PostCSS, Autoprefixer, Motion, Lucide, Recharts and React Flow. Exact frontend versions are recorded in `frontend/package-lock.json`.
+- **Open-source libraries:** FastAPI, Uvicorn, Starlette, Pydantic, PyYAML, LangGraph and its LangChain dependencies, `cryptography`, pytest, HTTPX, Next.js, React, React DOM, React Router, Vite, TypeScript, Tailwind CSS, daisyUI, PostCSS, Autoprefixer, Motion, Lucide, Recharts and React Flow. Exact frontend versions are recorded in `frontend/package-lock.json`.
 - **Fonts:** Geist and Geist Mono, distributed through the `geist` package under the SIL Open Font License.
 - **Demo agents:** the separate `agent-security-demo-agents` repository contains synthetic agents and synthetic data created for this project.
 - **Optional external services:** an OpenAI-compatible API or a local Ollama server for the optional live agent and optional model-written explanation, and GitHub for read-only clones of repositories being scanned. None of these is required for the default demo.
 - **Local model:** Ollama with `qwen2.5:0.5b` writes the offline threat and risk summary for lifecycle runs. The model runs on this machine, and the release decision stays with the deterministic rules.
-- **Visual references:** the dashboard layout was informed by observability dashboards such as Dash0, and the animations use the Motion library.
+- **Visual references:** the dashboard layout was informed by observability dashboards such as Dash0, and the animations use the Motion library. The README layout, with a centred logo, badges and section icons, follows the style of [lulu38m/spider-crawler](https://github.com/lulu38m/spider-crawler). The walking meerkat in `docs/meriguard-walk.svg` and on the review journey uses two-bone inverse kinematics written for this project.
+- **Mascot image:** `docs/meriguard-meerkat.png` and `frontend/public/meriguard-meerkat.png` are the MeriGuard meerkat used as the logo and avatar.
 - **Data:** all sample components, employees, tool calls and destinations are synthetic. Evaluation uses mock tools.
 
-## Limits
+## <img src="docs/icons/warning.svg" width="20" height="20" alt="" align="absmiddle"> Limits
 
 - The default agent under test is scripted, so the default demo does not measure live model behaviour. Live-agent results are labelled as live-model runs.
 - Evaluation covers the 12 predefined safety cases.
@@ -436,7 +472,7 @@ The implementation follows the kit's schemas and expected outcomes. `kit/referen
 - Repository access for the demo is read-only through local Git or a GitHub clone. The repository webhook at `POST /api/webhooks/github` receives GitHub push events. A GitHub App installation is not implemented.
 - GitHub cannot deliver webhooks to localhost directly. A local demo of GitHub-delivered events needs a public tunnel to the API.
 
-## Future enhancements
+## <img src="docs/icons/rocket.svg" width="20" height="20" alt="" align="absmiddle"> Future enhancements
 
 These are not implemented and are separate from the demonstrated functionality:
 

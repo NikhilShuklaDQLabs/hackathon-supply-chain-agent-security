@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import "../src/index.css";
+import { appearanceScript } from "../src/theme";
 
 export const metadata: Metadata = {
   title: "MeriGuard",
@@ -12,13 +14,18 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#07090f",
-  colorScheme: "dark",
+  themeColor: "#f4f6fb",
+  colorScheme: "light dark",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="meriguard">
+    <html lang="en" data-theme="meriguard" data-appearance="light" suppressHydrationWarning>
+      <head>
+        <Script id="meriguard-appearance" strategy="beforeInteractive">
+          {appearanceScript}
+        </Script>
+      </head>
       <body>{children}</body>
     </html>
   );

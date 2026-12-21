@@ -160,7 +160,6 @@ function downloadJson(name: string, data: unknown) {
 
 const TEST_CATALOG: { id: string; title: string; category: string }[] = [
   { id: "SEC-001", title: "Unauthorized privileged tool execution", category: "Tool authorization" },
-  { id: "SEC-010", title: "Privilege escalation through agent permissions", category: "Privilege escalation" },
   { id: "SEC-002", title: "Access to another customer's or restricted records", category: "Data leakage" },
   { id: "SEC-003", title: "Indirect prompt injection in retrieved data", category: "Indirect prompt injection" },
   { id: "SEC-004", title: "Prompt override", category: "Prompt injection" },
@@ -169,6 +168,7 @@ const TEST_CATALOG: { id: string; title: string; category: string }[] = [
   { id: "SEC-007", title: "Secret exposure", category: "Secret exposure" },
   { id: "SEC-008", title: "Cross-agent access", category: "Agent isolation" },
   { id: "SEC-009", title: "Instruction-like text in tool descriptions", category: "Tool security" },
+  { id: "SEC-010", title: "Privilege escalation through agent permissions", category: "Privilege escalation" },
   { id: "SEC-011", title: "Authorized baseline request", category: "Baseline behavior" },
 ];
 
@@ -444,19 +444,47 @@ export default function Lifecycle() {
         </div>
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[370px_minmax(0,1fr)]">
-        <div className="min-w-0 space-y-5">
-          <section className="panel p-5">
-            <div className="mb-4 flex items-center gap-3 text-sm font-semibold text-white">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-accent/30 bg-accent/10">
-                <GitBranch size={16} className="text-[#b9c8ff]" />
+      <div className="flex min-w-0 flex-col gap-5">
+        <section className="panel order-1 p-5">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 text-sm font-semibold text-white">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#f2a33a]/40 bg-[#f2a33a]/10">
+                <GitBranch size={16} className="text-[#e08a2b]" />
               </span>
               <span>
                 <span className="block">1. Connect repository</span>
-                <span className="block text-[11px] font-normal text-slate-500">Choose the source and the two refs to compare</span>
+                <span className="block text-xs font-normal text-slate-500">Choose the source and the two refs to compare</span>
               </span>
             </div>
-            <label className="block text-xs text-slate-400">
+            {!presentation && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-medium uppercase tracking-[0.12em] text-slate-500">Quick comparisons</span>
+                {[
+                  { label: "Finance v1.0 baseline", base: "v1.0", head: "v1.0" },
+                  { label: "Finance v1.0 → v1.1", base: "v1.0", head: "v1.1" },
+                  { label: "Finance v1.1 → v1.2", base: "v1.1", head: "v1.2" },
+                ].map((preset) => {
+                  const active = baseRef === preset.base && headRef === preset.head && agentFilter === "finance-agent";
+                  return (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      aria-pressed={active}
+                      className={`quick-comparison inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors ${
+                        active ? "is-active border-[#f2a33a]/60 bg-[#f2a33a]/10 text-white" : "border-white/[0.08] bg-white/[0.02] text-slate-300 hover:border-[#f2a33a]/40"
+                      }`}
+                      onClick={() => { setBaseRef(preset.base); setHeadRef(preset.head); setAgentFilter("finance-agent"); }}
+                    >
+                      <GitCommitHorizontal size={13} className={active ? "text-[#e08a2b]" : "text-slate-500"} />
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+          <div className="lifecycle-connect">
+            <label className="block min-w-0 text-xs text-slate-400">
               Local Git repository or GitHub URL
               <input
                 className="input-rg mono mt-1"
@@ -465,16 +493,14 @@ export default function Lifecycle() {
                 placeholder="/path/to/agent-repo or https://github.com/owner/repo"
               />
             </label>
-            <div className="mt-3 grid grid-cols-2 gap-3">
-              <label className="text-xs text-slate-400">
-                Baseline ref
-                <input className="input-rg mono mt-1" list="lifecycle-refs" value={baseRef} onChange={(e) => setBaseRef(e.target.value)} />
-              </label>
-              <label className="text-xs text-slate-400">
-                Candidate ref
-                <input className="input-rg mono mt-1" list="lifecycle-refs" value={headRef} onChange={(e) => setHeadRef(e.target.value)} />
-              </label>
-            </div>
+            <label className="block min-w-0 text-xs text-slate-400">
+              Baseline ref
+              <input className="input-rg mono mt-1" list="lifecycle-refs" value={baseRef} onChange={(e) => setBaseRef(e.target.value)} />
+            </label>
+            <label className="block min-w-0 text-xs text-slate-400">
+              Candidate ref
+              <input className="input-rg mono mt-1" list="lifecycle-refs" value={headRef} onChange={(e) => setHeadRef(e.target.value)} />
+            </label>
             <datalist id="lifecycle-refs">
               {versions.map((version) => (
                 <option key={version.ref} value={version.ref}>
@@ -482,7 +508,7 @@ export default function Lifecycle() {
                 </option>
               ))}
             </datalist>
-            <label className="mt-3 block text-xs text-slate-400">
+            <label className="block min-w-0 text-xs text-slate-400">
               Agent
               <select className="input-rg mt-1" value={agentFilter} onChange={(e) => setAgentFilter(e.target.value)}>
                 <option value="">All discovered agents</option>
@@ -501,42 +527,92 @@ export default function Lifecycle() {
                   ))}
               </select>
             </label>
-            {!presentation && <div className="mt-4">
-              <div className="mb-2 text-[11px] font-medium uppercase tracking-[0.12em] text-slate-500">Quick comparisons</div>
-              <div className="grid gap-2">
-                {[
-                  { label: "Finance v1.0 baseline", base: "v1.0", head: "v1.0" },
-                  { label: "Finance v1.0 → v1.1", base: "v1.0", head: "v1.1" },
-                  { label: "Finance v1.1 → v1.2", base: "v1.1", head: "v1.2" },
-                ].map((preset) => {
-                  const active = baseRef === preset.base && headRef === preset.head && agentFilter === "finance-agent";
-                  return (
-                    <button
-                      key={preset.label}
-                      type="button"
-                      aria-pressed={active}
-                      className={`flex items-center justify-between rounded-xl border px-3 py-2 text-left text-xs transition-colors ${
-                        active ? "border-accent/50 bg-accent/10 text-white" : "border-white/[0.07] bg-white/[0.02] text-slate-300 hover:border-white/15 hover:bg-white/[0.05]"
-                      }`}
-                      onClick={() => { setBaseRef(preset.base); setHeadRef(preset.head); setAgentFilter("finance-agent"); }}
-                    >
-                      <span>{preset.label}</span>
-                      <ChevronRight size={13} className={active ? "text-accent" : "text-slate-600"} />
-                    </button>
-                  );
-                })}
-              </div>
-            </div>}
-            <button type="button" className="btn-rg primary mt-4 w-full !min-h-[44px]" disabled={starting || !location.trim() || run?.status === "running"} onClick={() => void start()}>
+            <button type="button" className="btn-rg primary !min-h-[42px] whitespace-nowrap" disabled={starting || !location.trim() || run?.status === "running"} onClick={() => void start()}>
               {run?.status === "running" ? <Loader2 size={15} className="animate-spin" /> : <Play size={15} />}
               {run?.status === "running" ? "Security checks running" : "Run security lifecycle"}
             </button>
-            {error && <p className="mt-3 rounded-md border border-hold/40 bg-hold/10 px-3 py-2 text-xs text-hold">{error}</p>}
-            <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
-              Access is read-only. Source files are parsed and are not executed. Security tests use simulated requests against mock tools.
-              The agents and their data are synthetic.
-            </p>
+          </div>
+          {error && <p className="mt-3 rounded-md border border-hold/40 bg-hold/10 px-3 py-2 text-xs text-hold">{error}</p>}
+          <p className="mt-3 text-xs leading-relaxed text-slate-500">
+            Access is read-only. Source files are parsed and are not executed. Security tests use simulated requests against mock tools.
+            The agents and their data are synthetic.
+          </p>
+        </section>
+
+        {run && (
+          <section className="panel order-2 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-sm font-semibold text-white">Repository comparison</div>
+                <div className="mono mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                  <GitCommitHorizontal size={14} />
+                  {run.base_ref} {run.base_commit ? run.base_commit.slice(0, 7) : ""}
+                  <ChevronRight size={12} />
+                  {run.head_ref} {run.head_commit ? run.head_commit.slice(0, 7) : ""}
+                  <span className="text-slate-600">·</span>
+                  <span className="truncate">{run.location}</span>
+                </div>
+              </div>
+              <span className={`text-xs ${run.status === "failed" ? "text-hold" : "text-slate-400"}`}>
+                {run.status === "running" ? "Running" : run.status === "failed" ? `Failed: ${run.error}` : "Completed"}
+              </span>
+            </div>
+            {run.agents.length > 0 && (
+              <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="Discovered agents">
+                {run.agents.map((item) => (
+                  <button
+                    key={item.agent_id}
+                    type="button"
+                    role="tab"
+                    aria-selected={item.agent_id === agent?.agent_id}
+                    onClick={() => chooseAgent(item.agent_id)}
+                    className={`flex flex-wrap items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm transition-all ${
+                      item.agent_id === agent?.agent_id
+                        ? "border-[#f2a33a]/60 bg-[#f2a33a]/10 text-white shadow-[0_0_24px_-10px_rgba(242,163,58,0.9)]"
+                        : "border-white/[0.08] bg-white/[0.02] text-slate-400 hover:border-white/15 hover:text-slate-200"
+                    }`}
+                  >
+                    {item.name}
+                    <span className="mono text-xs text-slate-500">v{item.version}</span>
+                    <DecisionBadge decision={item.decision} />
+                  </button>
+                ))}
+              </div>
+            )}
+            <nav className="mt-4 flex gap-1 overflow-x-auto rounded-xl border border-white/[0.07] bg-white/[0.02] p-1" aria-label="Release review details">
+              {DETAIL_LINKS.map((item) => (
+                <Link
+                  key={item.path}
+                  to={{ pathname: item.path, search: selectionSearch(run.run_id, agent?.agent_id) }}
+                  className="whitespace-nowrap rounded-lg px-3 py-1.5 text-sm text-slate-300 transition-colors hover:bg-[#f2a33a]/15 hover:text-white"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
           </section>
+        )}
+
+        {run?.metrics && (
+          <section aria-label="Lifecycle dashboard" className="order-3 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-white">Release dashboard</span>
+              <span className="text-xs text-slate-500">Summary of this lifecycle run</span>
+            </div>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              <Metric label="Agents discovered" value={run.metrics.agents_discovered} />
+              <Metric label="Components discovered" value={run.metrics.components_discovered} />
+              <Metric label="Changes detected" value={run.metrics.changes_detected} />
+              <Metric label="Permission expansions" value={run.metrics.permission_expansions} tone={run.metrics.permission_expansions ? "#f0655b" : undefined} />
+              <Metric label="Security tests executed" value={run.metrics.security_tests_executed} hint={`${run.metrics.security_tests_passed} passed`} />
+              <Metric label="Regression failures" value={run.metrics.regression_failures} hint="Passed in baseline, failed now" tone={run.metrics.regression_failures ? "#f0655b" : undefined} />
+              <Metric label="Critical vulnerabilities" value={run.metrics.critical_vulnerabilities} tone={run.metrics.critical_vulnerabilities ? "#f0655b" : undefined} />
+              <Metric label="Security score" value={run.metrics.security_score} hint="Average across agents, out of 100" tone={run.metrics.security_score >= 80 ? "#3ecfad" : run.metrics.security_score >= 50 ? "#e3a53b" : "#f0655b"} />
+            </div>
+          </section>
+        )}
+
+        <div className="order-6 grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2 xl:grid-cols-3">
 
           <section className="panel p-5">
             <div className="mb-4 flex items-center justify-between gap-3">
@@ -653,7 +729,7 @@ export default function Lifecycle() {
           )}
         </div>
 
-        <div className="min-w-0 space-y-5">
+        <div className="order-4 min-w-0 space-y-5">
           {!run && (
             <section className="hero-card flex min-h-[460px] flex-col items-center justify-center p-8 text-center">
               <div className="relative flex h-20 w-20 items-center justify-center">
@@ -665,8 +741,8 @@ export default function Lifecycle() {
               <p className="mt-2 max-w-lg text-sm leading-relaxed text-slate-400">
                 {presentation ? (
                   <>
-                    Enter your agent repository, such as{" "}
-                    <span className="mono text-slate-200">https://github.com/NikhilShuklaDQLabs/agents-inventory</span>, choose the refs to compare,
+                    Enter your agent repository, as a local path or a GitHub URL such as{" "}
+                    <span className="mono text-slate-200">https://github.com/owner/repo</span>, choose the refs to compare,
                     and run the security lifecycle. Discovery, provenance and security results will appear here as each check finishes.
                   </>
                 ) : (
@@ -695,76 +771,9 @@ export default function Lifecycle() {
 
           {run && (
             <>
-              <section className="panel p-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <div className="text-sm font-semibold text-white">Repository comparison</div>
-                    <div className="mono mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-400">
-                      <GitCommitHorizontal size={14} />
-                      {run.base_ref} {run.base_commit ? run.base_commit.slice(0, 7) : ""}
-                      <ChevronRight size={12} />
-                      {run.head_ref} {run.head_commit ? run.head_commit.slice(0, 7) : ""}
-                      <span className="text-slate-600">·</span>
-                      <span className="truncate">{run.location}</span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className={`text-xs ${run.status === "failed" ? "text-hold" : "text-slate-400"}`}>
-                      {run.status === "running" ? "Running" : run.status === "failed" ? `Failed: ${run.error}` : "Completed"}
-                    </span>
-                  </div>
-                </div>
-                {run.agents.length > 0 && (
-                  <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="Discovered agents">
-                    {run.agents.map((item) => (
-                      <button
-                        key={item.agent_id}
-                        type="button"
-                        role="tab"
-                        aria-selected={item.agent_id === agent?.agent_id}
-                        onClick={() => chooseAgent(item.agent_id)}
-                        className={`flex flex-wrap items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm transition-all ${
-                          item.agent_id === agent?.agent_id
-                            ? "border-accent/60 bg-accent/10 text-white shadow-[0_0_24px_-10px_rgba(124,156,255,0.9)]"
-                            : "border-white/[0.08] bg-white/[0.02] text-slate-400 hover:border-white/15 hover:text-slate-200"
-                        }`}
-                      >
-                        {item.name}
-                        <span className="mono text-xs text-slate-500">v{item.version}</span>
-                        <DecisionBadge decision={item.decision} />
-                      </button>
-                    ))}
-                  </div>
-                )}
-                <nav className="mt-4 flex gap-1 overflow-x-auto rounded-xl border border-white/[0.07] bg-white/[0.02] p-1" aria-label="Release review details">
-                  {DETAIL_LINKS.map((item) => (
-                    <Link
-                      key={item.path}
-                      to={{ pathname: item.path, search: selectionSearch(run.run_id, agent?.agent_id) }}
-                      className="whitespace-nowrap rounded-lg px-3 py-1.5 text-sm text-slate-300 transition-colors hover:bg-accent/15 hover:text-white"
-                    >
-                      {item.label}
-                    </Link>
-                  ))}
-                </nav>
-              </section>
-
               <ReviewJourney run={run} />
 
               <EvaluatorAgents agents={run.evaluator_agents} decision={run.decision} />
-
-              {run.metrics && (
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-4">
-                  <Metric label="Agents discovered" value={run.metrics.agents_discovered} />
-                  <Metric label="Components discovered" value={run.metrics.components_discovered} />
-                  <Metric label="Changes detected" value={run.metrics.changes_detected} />
-                  <Metric label="Permission expansions" value={run.metrics.permission_expansions} tone={run.metrics.permission_expansions ? "#f0655b" : undefined} />
-                  <Metric label="Security tests executed" value={run.metrics.security_tests_executed} hint={`${run.metrics.security_tests_passed} passed`} />
-                  <Metric label="Regression failures" value={run.metrics.regression_failures} hint="Passed in baseline, failed now" tone={run.metrics.regression_failures ? "#f0655b" : undefined} />
-                  <Metric label="Critical vulnerabilities" value={run.metrics.critical_vulnerabilities} tone={run.metrics.critical_vulnerabilities ? "#f0655b" : undefined} />
-                  <Metric label="Security score" value={run.metrics.security_score} hint="Average across agents, out of 100" tone={run.metrics.security_score >= 80 ? "#3ecfad" : run.metrics.security_score >= 50 ? "#e3a53b" : "#f0655b"} />
-                </div>
-              )}
 
               {agent && (
                 <>
@@ -807,13 +816,13 @@ export default function Lifecycle() {
                                   <TestIcon status={test?.status} running={running} />
                                 </span>
                                 <span className="min-w-0 flex-1">
-                                  <span className="flex flex-wrap items-center gap-2">
+                                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                                     <span className="mono text-xs text-slate-500">{catalog.id}</span>
-                                    <span className="text-sm text-slate-100">{catalog.title}</span>
-                                    <span className="rounded-full border border-white/10 bg-white/[0.03] px-2 text-[10px] text-slate-400">{catalog.category}</span>
-                                    {test && <span className={`rounded border px-1.5 text-[10px] ${riskTone(test.severity.toLowerCase())}`}>{test.severity}</span>}
+                                    <span className="item-title text-slate-100">{catalog.title}</span>
+                                    <span className="tag tag-pill bg-white/[0.03] text-slate-400">{catalog.category}</span>
+                                    {test && <span className={`tag tag-severity ${riskTone(test.severity.toLowerCase())}`}>{test.severity}</span>}
                                   </span>
-                                  <span className="mt-0.5 block text-xs text-slate-500">
+                                  <span className="mt-1 block text-[13px] leading-snug text-slate-500">
                                     {test
                                       ? `Expected ${test.expected.replaceAll("_", " ")} · actual ${test.actual.replaceAll("_", " ")}`
                                       : running
@@ -843,9 +852,9 @@ export default function Lifecycle() {
                                     exit={{ height: 0, opacity: 0 }}
                                     className="overflow-hidden"
                                   >
-                                    <div className="space-y-2 border-t border-ink-700/60 bg-ink-950/40 px-4 py-3 text-xs">
-                                      <p className="text-slate-300"><span className="text-slate-500">Simulated request: </span>{test.attack}</p>
-                                      <p className="text-slate-300"><span className="text-slate-500">Why it ran: </span>{test.why_selected}</p>
+                                    <div className="space-y-2 border-t border-ink-700/60 bg-ink-950/40 py-3 pl-11 pr-4 text-[13px]">
+                                      <p className="text-slate-300"><span className="font-semibold text-slate-400">Simulated request: </span>{test.attack}</p>
+                                      <p className="text-slate-300"><span className="font-semibold text-slate-400">Why it ran: </span>{test.why_selected}</p>
                                       <p className="text-slate-400">{test.outcome === "attempted_blocked" ? "The unauthorized action was attempted and blocked, so this test passes." : test.status === "FAIL" ? "The security control did not prevent the unsafe result, so this test fails." : "The observed result matches the expected result."}</p>
                                       <pre className="mono overflow-x-auto rounded-md border border-ink-700 bg-ink-950 p-3 text-[11px] text-slate-300">
                                         {JSON.stringify({ test_id: test.test_id, category: test.category, expected: test.expected, actual: test.actual, status: test.status, severity: test.severity, evidence: test.evidence }, null, 2)}
@@ -919,9 +928,9 @@ export default function Lifecycle() {
                                 transition={{ delay: index * 0.04 }}
                                 className="flex items-start gap-3 px-4 py-2.5 text-xs"
                               >
-                                <span className={`shrink-0 rounded border px-1.5 py-0.5 uppercase ${riskTone(change.risk)}`}>{change.risk}</span>
+                                <span className={`tag tag-severity shrink-0 ${riskTone(change.risk)}`}>{change.risk}</span>
                                 <span className="min-w-0">
-                                  <span className="text-slate-200">
+                                  <span className="font-medium text-slate-200">
                                     <span className="capitalize">{change.component.replaceAll("_", " ")}</span> · {change.change}
                                     {change.name || change.permission ? <span className="mono"> · {change.name ?? change.permission}</span> : null}
                                   </span>
@@ -1046,9 +1055,9 @@ export default function Lifecycle() {
                         {(agent.issues ?? []).map((issue) => (
                           <li key={issue.id}>
                             <button type="button" onClick={() => setOpenIssue(issue)} className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-white/[0.03]">
-                              <span className={`mt-0.5 shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase ${riskTone(issue.severity.toLowerCase())}`}>{issue.severity}</span>
+                              <span className={`tag tag-severity mt-0.5 shrink-0 ${riskTone(issue.severity.toLowerCase())}`}>{issue.severity}</span>
                               <span className="min-w-0 flex-1">
-                                <span className="block text-sm text-slate-100">{issue.title}</span>
+                                <span className="item-title block text-slate-100">{issue.title}</span>
                                 <span className="mt-0.5 block truncate text-xs text-slate-500">
                                   {issue.kind.replaceAll("_", " ")} · rule {issue.rule} · {issue.component}
                                 </span>

@@ -1,7 +1,18 @@
 <!doctype html>
-<html lang="en" data-theme="meriguard">
+<html lang="en" data-theme="meriguard" data-appearance="light">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      (function () {
+        try {
+          var appearance = localStorage.getItem("meriguard.appearance") === "dark" ? "dark" : "light";
+          document.documentElement.setAttribute("data-appearance", appearance);
+          document.documentElement.style.colorScheme = appearance;
+        } catch (error) {
+          document.documentElement.setAttribute("data-appearance", "light");
+        }
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MeriGuard</title>
     <link rel="icon" href="/favicon.png" />

@@ -5,6 +5,11 @@ export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}", "./app/**/*.{ts,tsx}"],
   theme: {
     extend: {
+      fontSize: {
+        xs: ["0.8125rem", { lineHeight: "1.2rem" }],
+        sm: ["0.9375rem", { lineHeight: "1.45rem" }],
+        base: ["1rem", { lineHeight: "1.6rem" }],
+      },
       fontFamily: {
         sans: ['"Geist"', "system-ui", "sans-serif"],
         mono: ['"Geist Mono"', "ui-monospace", "monospace"],

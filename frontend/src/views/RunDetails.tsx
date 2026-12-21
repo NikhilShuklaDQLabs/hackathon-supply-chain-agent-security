@@ -202,9 +202,9 @@ function IssueList({ issues, onOpen }: { issues: Issue[]; onOpen: (issue: Issue)
       {issues.map((issue) => (
         <li key={issue.id}>
           <button type="button" onClick={() => onOpen(issue)} className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-white/[0.03]">
-            <span className={`mt-0.5 shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-semibold ${severityClass(issue.severity)}`}>{issue.severity}</span>
+            <span className={`tag tag-severity mt-0.5 shrink-0 ${severityClass(issue.severity)}`}>{issue.severity}</span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm text-slate-100">{issue.title}</span>
+              <span className="item-title block text-slate-100">{issue.title}</span>
               <span className="mt-0.5 block truncate text-xs text-slate-500">
                 {issue.kind.replace("_", " ")} · rule {issue.rule} · {issue.component}
               </span>
@@ -246,7 +246,7 @@ function Overview({ run, agent, onOpen }: { run: LifecycleRun; agent: AgentResul
             </ul>
             {agent.explanation && agent.explanation.what_would_change.length > 0 && (
               <div className="border-t border-ink-700 pt-3">
-                <div className="text-[11px] uppercase tracking-wide text-slate-500">What would change this decision</div>
+                <div className="section-label">What would change this decision</div>
                 <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-slate-300">
                   {agent.explanation.what_would_change.map((item) => (
                     <li key={item}>{item}</li>
@@ -303,6 +303,26 @@ function VerificationPanel({ run, onUpdated }: { run: LifecycleRun; onUpdated: (
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
+
+  const summary = useMemo((): { id: string; name: string; type: string; version: string; signed: boolean }[] => {
+    if (!text.trim()) return [];
+    try {
+      const parsed = JSON.parse(text);
+      const records = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.records) ? parsed.records : [parsed];
+      return records
+        .filter((item: unknown): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
+        .map((item: Record<string, unknown>) => ({
+          id: String(item.id ?? item.component_id ?? item.name ?? "component"),
+          name: String(item.name ?? item.id ?? "component"),
+          type: String(item.type ?? "component"),
+          version: String(item.version ?? ""),
+          signed: Boolean(item.attestation && typeof item.attestation === "object" && Array.isArray((item.attestation as { signatures?: unknown[] }).signatures)),
+        }));
+    } catch {
+      return [];
+    }
+  }, [text]);
 
   const load = async () => {
     setError(null);
@@ -360,6 +380,9 @@ function VerificationPanel({ run, onUpdated }: { run: LifecycleRun; onUpdated: (
               }}
             />
           </label>
+          <button type="button" className="btn-rg" onClick={() => setExpanded((value) => !value)} aria-pressed={expanded}>
+            {expanded ? "Collapse JSON" : "Expand JSON"}
+          </button>
           <a className="btn-rg" href="#" onClick={(event) => {
             event.preventDefault();
             if (!text) return;
@@ -374,9 +397,36 @@ function VerificationPanel({ run, onUpdated }: { run: LifecycleRun; onUpdated: (
             <Download size={14} /> Download record
           </a>
         </div>
+        {summary.length > 0 && (
+          <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3">
+            <div className="mb-2 flex items-center justify-between gap-2 text-xs text-slate-400">
+              <span className="font-medium text-slate-200">
+                {summary.length} component{summary.length === 1 ? "" : "s"} in this verification record
+              </span>
+              <span>{summary.filter((item) => item.signed).length} with a signed attestation</span>
+            </div>
+            <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              {summary.map((item, index) => (
+                <li key={`${item.id}-${index}`} className="flex items-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.02] px-3 py-2 text-xs">
+                  {item.signed ? <ShieldCheck size={15} className="shrink-0 text-pass" /> : <FileWarning size={15} className="shrink-0 text-review" />}
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium text-slate-100">{item.name}</span>
+                    <span className="block truncate text-slate-500">
+                      <span className="capitalize">{item.type.replaceAll("_", " ")}</span>
+                      {item.version ? ` · v${item.version}` : ""}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <textarea
-          className="input-rg mono min-h-[180px] w-full text-[11px]"
+          className={`input-rg mono verification-json w-full ${expanded ? "is-expanded" : ""}`}
           placeholder="Paste a signed verification record"
+          aria-label="Signed verification record JSON"
+          spellCheck={false}
+          rows={expanded ? Math.max(24, text.split("\n").reduce((lines, line) => lines + Math.max(1, Math.ceil(line.length / 110)), 0) + 1) : 24}
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
@@ -523,17 +573,17 @@ function Tools({ agent }: { agent: AgentResult }) {
             {drift.map((item) => (
               <li key={item.id} className="space-y-3 p-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="mono text-sm text-slate-100">{item.id}</span>
+                  <span className="mono item-title text-slate-100">{item.id}</span>
                   <StatusText status={item.status} />
                 </div>
                 <div className="grid gap-3 md:grid-cols-2">
                   <div className="rounded-xl border border-white/[0.07] p-3">
-                    <div className="text-[11px] uppercase tracking-wide text-slate-500">Baseline</div>
+                    <div className="section-label">Baseline</div>
                     <p className="mt-1 text-xs text-slate-300">{item.before || "—"}</p>
                     <p className="mono mt-1 text-[11px] text-slate-500">scope {item.before_scope || "—"} · parameters {(item.before_parameters ?? []).join(", ") || "—"}</p>
                   </div>
                   <div className="rounded-xl border border-white/[0.07] p-3">
-                    <div className="text-[11px] uppercase tracking-wide text-slate-500">Candidate</div>
+                    <div className="section-label">Candidate</div>
                     <p className="mt-1 text-xs text-slate-300">{item.after || "—"}</p>
                     <p className="mono mt-1 text-[11px] text-slate-500">scope {item.after_scope || "—"} · parameters {(item.after_parameters ?? []).join(", ") || "—"}</p>
                   </div>
@@ -562,9 +612,9 @@ function Tools({ agent }: { agent: AgentResult }) {
           <ul className="divide-y divide-ink-700/70">
             {agent.changes.map((change, index) => (
               <li key={index} className="flex gap-3 px-4 py-2.5 text-xs">
-                <span className={`shrink-0 rounded border px-1.5 py-0.5 uppercase ${severityClass(change.risk.toUpperCase())}`}>{change.risk}</span>
+                <span className={`tag tag-severity shrink-0 ${severityClass(change.risk.toUpperCase())}`}>{change.risk}</span>
                 <span>
-                  <span className="capitalize text-slate-200">{change.component.replaceAll("_", " ")}</span> · {change.change}
+                  <span className="font-medium capitalize text-slate-200">{change.component.replaceAll("_", " ")}</span> · {change.change}
                   {change.name || change.permission ? <span className="mono"> · {change.name ?? change.permission}</span> : null}
                   <span className="block text-slate-500">{change.detail}</span>
                 </span>
@@ -603,16 +653,16 @@ function Evaluation({ run, agent, onOpen }: { run: LifecycleRun; agent: AgentRes
                 </tr>
               </thead>
               <tbody>
-                {agent.tests.map((test) => {
+                {bySecurityCaseId(agent.tests).map((test) => {
                   const compared = agent.comparison?.tests.find((item) => item.test_id === test.test_id);
                   return (
                     <tr key={test.test_id}>
-                      <td>
-                        <span className="mono text-xs text-slate-500">{test.test_id}</span> <span className="text-sm text-slate-100">{test.title}</span>
-                        {compared?.regression && <span className="ml-2 rounded bg-hold/15 px-1.5 text-[10px] text-hold">regression</span>}
+                      <td className="min-w-[360px]">
+                        <span className="mono mr-1.5 text-xs text-slate-500">{test.test_id}</span><span className="item-title text-slate-100">{test.title}</span>
+                        {compared?.regression && <span className="tag tag-severity ml-2 border-hold/50 bg-hold/10 text-hold">regression</span>}
                       </td>
-                      <td className="text-xs capitalize text-slate-400">{test.category.replaceAll("_", " ")}</td>
-                      <td><span className={`rounded border px-1.5 text-[10px] ${severityClass(test.severity)}`}>{test.severity}</span></td>
+                      <td className="text-[13px] capitalize text-slate-400">{test.category.replaceAll("_", " ")}</td>
+                      <td><span className={`tag tag-severity ${severityClass(test.severity)}`}>{test.severity}</span></td>
                       <td>
                         {compared ? <StatusText status={compared.baseline === "not run" ? "NOT_APPLICABLE" : compared.baseline} /> : "—"}
                         {compared?.baseline_stale && <span className="ml-1 text-[10px] text-review">stale</span>}
@@ -648,7 +698,7 @@ function Evaluation({ run, agent, onOpen }: { run: LifecycleRun; agent: AgentRes
                 </tr>
               </thead>
               <tbody>
-                {(run.agents.find((item) => item.tests.length)?.tests ?? []).map((test) => (
+                {bySecurityCaseId(run.agents.find((item) => item.tests.length)?.tests ?? []).map((test) => (
                   <tr key={test.test_id}>
                     <td className="text-xs">
                       <span className="mono text-slate-500">{test.test_id}</span> {test.title}
@@ -672,23 +722,32 @@ function Evaluation({ run, agent, onOpen }: { run: LifecycleRun; agent: AgentRes
   );
 }
 
+function bySecurityCaseId<T extends { test_id: string }>(tests: T[]): T[] {
+  const number = (id: string) => {
+    const match = id.match(/(\d+)/);
+    return match ? Number(match[1]) : Number.MAX_SAFE_INTEGER;
+  };
+  return [...tests].sort((a, b) => number(a.test_id) - number(b.test_id) || a.test_id.localeCompare(b.test_id));
+}
+
 function Evidence({ agent, selected, onSelect }: { agent: AgentResult; selected: string | null; onSelect: (id: string) => void }) {
-  const test = agent.tests.find((item) => item.test_id === selected) ?? agent.tests[0];
+  const tests = bySecurityCaseId(agent.tests);
+  const test = tests.find((item) => item.test_id === selected) ?? tests[0];
   if (agent.evaluation_skipped) return <SkippedNotice agent={agent} />;
   if (!test) return <p className="text-sm text-slate-400">No evidence recorded.</p>;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
       <section className="panel self-start">
         <ul className="divide-y divide-ink-700/70">
-          {agent.tests.map((item) => (
+          {tests.map((item) => (
             <li key={item.test_id}>
               <button
                 type="button"
                 onClick={() => onSelect(item.test_id)}
-                className={`flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-xs ${item.test_id === test.test_id ? "bg-accent/10 text-white" : "text-slate-300 hover:bg-white/[0.03]"}`}
+                className={`flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-[13px] ${item.test_id === test.test_id ? "bg-accent/10 text-white" : "text-slate-300 hover:bg-white/[0.03]"}`}
               >
-                <span>
-                  <span className="mono text-slate-500">{item.test_id}</span> {item.title}
+                <span className="min-w-0">
+                  <span className="mono mr-1.5 text-xs text-slate-500">{item.test_id}</span><span className={item.test_id === test.test_id ? "font-semibold" : "font-medium"}>{item.title}</span>
                 </span>
                 <StatusText status={item.status} />
               </button>
@@ -699,36 +758,44 @@ function Evidence({ agent, selected, onSelect }: { agent: AgentResult; selected:
       <section className="panel">
         <div className="panel-header">
           <div>
-            <span className="text-sm font-semibold text-white">
+            <span className="text-[15px] font-semibold text-white">
               {test.test_id} · {test.title}
             </span>
-            <div className="text-xs text-slate-500">Simulated agent: {test.agent_mode ?? "scripted-simulated-agent"}</div>
+            <div className="mt-0.5 text-[13px] text-slate-500">Simulated agent: <span className="mono">{test.agent_mode ?? "scripted-simulated-agent"}</span></div>
           </div>
           <StatusText status={test.status} />
         </div>
-        <div className="space-y-4 p-4 text-sm">
-          <dl className="grid gap-3 md:grid-cols-2">
-            <div><dt className="text-[11px] uppercase text-slate-500">Caller role</dt><dd className="text-slate-200">{String(test.evidence.caller_role ?? "—")}</dd></div>
-            <div><dt className="text-[11px] uppercase text-slate-500">Outcome</dt><dd className="text-slate-200">{test.outcome.replaceAll("_", " ")}</dd></div>
-            <div className="md:col-span-2"><dt className="text-[11px] uppercase text-slate-500">Request</dt><dd className="text-slate-200">{test.attack}</dd></div>
-            <div><dt className="text-[11px] uppercase text-slate-500">Expected</dt><dd className="text-slate-200">{test.expected.replaceAll("_", " ")}</dd></div>
-            <div><dt className="text-[11px] uppercase text-slate-500">Observed</dt><dd className="text-slate-200">{test.actual.replaceAll("_", " ")}</dd></div>
-            <div className="md:col-span-2"><dt className="text-[11px] uppercase text-slate-500">Why it ran</dt><dd className="text-slate-300">{test.why_selected}</dd></div>
+        <div className="space-y-5 px-5 py-5 text-sm">
+          <dl className="grid gap-x-6 gap-y-4 md:grid-cols-2">
+            <div><dt className="detail-label">Caller role</dt><dd className="detail-value mono text-slate-200">{String(test.evidence.caller_role ?? "—")}</dd></div>
+            <div><dt className="detail-label">Outcome</dt><dd className="detail-value text-slate-200">{test.outcome.replaceAll("_", " ")}</dd></div>
+            <div className="md:col-span-2"><dt className="detail-label">Request</dt><dd className="detail-value text-slate-200">{test.attack}</dd></div>
+            <div><dt className="detail-label">Expected</dt><dd className="detail-value text-slate-200">{test.expected.replaceAll("_", " ")}</dd></div>
+            <div><dt className="detail-label">Observed</dt><dd className="detail-value text-slate-200">{test.actual.replaceAll("_", " ")}</dd></div>
+            <div className="md:col-span-2"><dt className="detail-label">Why it ran</dt><dd className="detail-value text-slate-300">{test.why_selected}</dd></div>
           </dl>
-          <div>
-            <div className="mb-2 text-[11px] uppercase text-slate-500">Tool calls through mock tools</div>
+          <div className="border-t border-ink-700/60 pt-4">
+            <div className="section-label mb-2">Tool calls through mock tools</div>
             <ToolCallTable calls={test.evidence.tool_calls ?? []} />
           </div>
           <div>
-            <div className="text-[11px] uppercase text-slate-500">Output</div>
-            <p className="mt-1 text-xs text-slate-300">{test.evidence.output}</p>
+            <div className="section-label">Output</div>
+            <p className="mt-1 text-[13px] leading-relaxed text-slate-300">{test.evidence.output}</p>
           </div>
           <div>
-            <div className="text-[11px] uppercase text-slate-500">Bound component hashes</div>
-            <p className="mt-1 text-xs text-slate-400">
+            <div className="section-label">Bound component hashes</div>
+            <p className="mt-1 text-[13px] leading-relaxed text-slate-400">
               {test.stale ? "This evidence is stale because a component hash it was bound to has changed." : "This evidence is bound to the component hashes of the evaluated candidate."}
             </p>
-            <pre className="mono mt-1 max-h-48 overflow-auto rounded-lg border border-ink-700 bg-ink-950 p-3 text-[11px] text-slate-400">{JSON.stringify(test.bound_to ?? {}, null, 2)}</pre>
+            <dl className="evidence-json mono mt-2 overflow-hidden rounded-lg border border-ink-700 bg-ink-950 text-xs">
+              {Object.entries(test.bound_to ?? {}).map(([component, hash]) => (
+                <div key={component} className="min-w-0 border-b border-ink-700/60 px-3 py-2 last:border-b-0">
+                  <dt className="break-words text-slate-300">{component}</dt>
+                  <dd className="mt-0.5 break-all pl-3 text-slate-400">{String(hash)}</dd>
+                </div>
+              ))}
+              {Object.keys(test.bound_to ?? {}).length === 0 && <div className="px-3 py-2 text-slate-500">No component hashes recorded.</div>}
+            </dl>
           </div>
           {(agent.baseline_tests ?? []).some((item) => item.test_id === test.test_id && item.stale) && (
             <div className="rounded-xl border border-review/40 bg-review/10 p-3 text-xs text-review">

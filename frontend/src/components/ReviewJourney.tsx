@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { motion } from "motion/react";
 import { AlertTriangle, Check, CircleDashed, XCircle } from "lucide-react";
 import type { LifecycleRun } from "../lifecycle";
-import MeerkatAvatar, { type MeerkatState } from "./MeerkatAvatar";
+import KinematicMeerkat from "./KinematicMeerkat";
 
 function stageTone(status: string) {
   if (status === "completed") return "border-pass/50 bg-pass/10 text-pass";
@@ -20,11 +20,6 @@ export default function ReviewJourney({ run }: { run: LifecycleRun }) {
   const active = stages[activeIndex];
   const issueCount = run.issues?.length ?? 0;
   const summary = run.risk_summary;
-
-  let avatar: MeerkatState = "running";
-  if (run.status === "failed") avatar = "failed";
-  else if (run.status === "completed") avatar = run.decision === "pass" ? "success" : "alert";
-  else if (active?.status === "skipped") avatar = "skipped";
 
   const latestEvent = [...run.events].reverse().find((event) => event.message);
   const count = Math.max(stages.length, 1);
@@ -55,14 +50,14 @@ export default function ReviewJourney({ run }: { run: LifecycleRun }) {
       <div className="px-4 pb-4 pt-3">
         <div ref={track} className="overflow-x-auto pb-1">
           <div className="min-w-[720px] md:min-w-0">
-            <div className="relative h-[76px]">
+            <div className="relative h-[92px]">
               <motion.div
-                className="absolute top-0 -translate-x-1/2"
+                className="kinematic-walker absolute bottom-1 -translate-x-1/2"
                 initial={false}
                 animate={{ left: `${position}%` }}
                 transition={{ type: "spring", stiffness: 120, damping: 20 }}
               >
-                <MeerkatAvatar state={avatar} size={64} label="MeriGuard review" />
+                <KinematicMeerkat walking={run.status === "running"} size={62} label="MeriGuard meerkat following the review stages" />
               </motion.div>
               <div className="absolute inset-x-0 bottom-1 h-[3px] rounded-full bg-white/[0.06]">
                 <motion.div
@@ -114,7 +109,7 @@ export default function ReviewJourney({ run }: { run: LifecycleRun }) {
             <p className="mt-2 text-sm leading-relaxed text-slate-100">{summary.summary}</p>
             <div className="mt-3 grid gap-4 md:grid-cols-2">
               <div>
-                <div className="text-[11px] uppercase tracking-wide text-slate-500">Threats and risks</div>
+                <div className="section-label">Threats and risks</div>
                 {summary.threats.length > 0 ? (
                   <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-slate-300">
                     {summary.threats.map((item) => (
@@ -126,7 +121,7 @@ export default function ReviewJourney({ run }: { run: LifecycleRun }) {
                 )}
               </div>
               <div>
-                <div className="text-[11px] uppercase tracking-wide text-slate-500">Recommended actions</div>
+                <div className="section-label">Recommended actions</div>
                 <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-slate-300">
                   {summary.recommended_actions.map((item) => (
                     <li key={item}>{item}</li>
