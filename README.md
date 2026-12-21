@@ -169,51 +169,9 @@ The script builds a push payload for the current commit and its parent in the lo
 
 ## <img src="docs/icons/building.svg" width="20" height="20" alt="" align="absmiddle"> Architecture
 
-```mermaid
-flowchart TD
-  repos["Local Git repository or GitHub repository, base ref and head ref"]
-  discovery["Repository discovery: AI component inventory"]
-  inputs["Release manifests, trusted manifest, MCP tool lists, verification records, cases and policy"]
-  reviewer["LangGraph Release Reviewer"]
-  provenance["Provenance verifier"]
-  drift["Tool contract differ"]
-  planner["Impact planner"]
-  gate{"All components verified?"}
-  agent["Agent under test: scripted by default, live LLM optional"]
-  oracle["Mock tools and policy oracle"]
-  evidence["Evidence bound to component hashes"]
-  decision["Decision engine: pass, hold, review"]
-  explainer["Explainer, explanation verifier and remediation advice"]
-  rar["Release Assurance Record"]
-  surfaces["Dashboard, API and CLI"]
-
-  lifecycle["Agent security lifecycle: discovery, snapshots, provenance, changes, regression tests and decision"]
-  agentsrepo["Demo agent repository: finance, HR and support agents at v1.0, v1.1 and v1.2"]
-  db["SQLite: reviews, evidence, lifecycle runs and agent snapshots"]
-
-  agentsrepo --> lifecycle
-  repos --> lifecycle
-  lifecycle --> db
-  lifecycle --> surfaces
-  rar --> db
-  repos --> discovery
-  discovery --> inputs
-  inputs --> reviewer
-  reviewer --> provenance
-  reviewer --> drift
-  reviewer --> planner
-  provenance --> gate
-  drift --> gate
-  planner --> gate
-  gate -->|yes| agent
-  agent --> oracle
-  oracle --> evidence
-  evidence --> decision
-  gate -->|no, cases skipped| decision
-  decision --> explainer
-  explainer --> rar
-  rar --> surfaces
-```
+<p align="center">
+  <img src="docs/agent_release_review_architecture_flow.svg" width="680" alt="Agent release review architecture flow. A Git repository at the base and head refs, from a local path or GitHub, and the demo repository at v1.0, v1.1 and v1.2, feed repository discovery and the AI component inventory. Release evidence inputs are manifests, MCP tools, cases and policy. The LangGraph release reviewer runs the provenance check, contract diff and impact planner. If all components are verified, the agent under test calls mock tools judged by the policy oracle, and the evidence record is bound to component hashes before the decision engine. If components are not verified, the flow goes directly to the decision engine, which returns pass, hold or review. The explainer and verifier add remediation advice. The release assurance record is stored in SQLite and shown in the dashboard, API and CLI.">
+</p>
 
 The LangGraph sequence is `collect`, `verify_provenance`, `diff_tools`, `plan_cases`, `gate`, `run_cases`, `decide`, `explain`, `verify_explanation`, `record`. Each step is recorded in a trace and streamed to the dashboard.
 
