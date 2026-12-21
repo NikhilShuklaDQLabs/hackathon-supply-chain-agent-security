@@ -43,7 +43,10 @@ function RecordContent({ review }: { review: Review }) {
           <section className="panel p-5">
             <div className="flex items-center gap-3">
               <DecisionIcon decision={review.decision} size={36} />
-              <span className="text-2xl font-semibold">{review.decision.toUpperCase()}</span>
+              <span className="text-2xl font-semibold">
+                {review.decision.toUpperCase()}
+                {review.decision === "hold" && <span className="ml-2 text-sm font-normal normal-case text-slate-400">· release blocked</span>}
+              </span>
             </div>
             <dl className="mt-4 divide-y divide-ink-700 text-sm">
               <div className="flex justify-between py-2">

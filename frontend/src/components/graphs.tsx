@@ -229,7 +229,7 @@ export function DependencyGraph({ components, agent }: { components: ComponentSt
                 v{component.version}
               </tspan>
             </text>
-            <text x={x - 88} y={y + 13} fontSize="11" fill={color} fontFamily="IBM Plex Mono, monospace">
+            <text x={x - 88} y={y + 13} fontSize="11" fill={color} fontFamily="Geist Mono, monospace">
               {component.status.replace("_", " ")} · {component.sha256.slice(0, 12)}
             </text>
           </g>

@@ -38,10 +38,11 @@ export function ReviewGate({ children }: { children: (review: Review) => ReactNo
 
 export function PageTitle({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="text-xl font-semibold text-white">{title}</h1>
-        {subtitle && <div className="mt-1 text-sm text-slate-400">{subtitle}</div>}
+    <div className="hero-card mb-1 flex flex-wrap items-end justify-between gap-4 px-5 py-5 sm:px-6">
+      <div className="min-w-0">
+        <div className="eyebrow mb-3">Sample release review</div>
+        <h1 className="page-title gradient-text">{title}</h1>
+        {subtitle && <div className="mt-2 max-w-3xl text-sm text-slate-400">{subtitle}</div>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>

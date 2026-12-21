@@ -11,13 +11,21 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from .config import env
 from .schemas import REPO_ROOT
 
 _lock = threading.Lock()
 
 
 def db_path() -> Path:
-    return Path(os.environ.get("RELEASE_GATE_DB", REPO_ROOT / ".release-gate" / "release-gate.sqlite3"))
+    configured = env("DB")
+    if configured:
+        return Path(configured)
+    current = REPO_ROOT / ".meriguard" / "meriguard.sqlite3"
+    legacy = REPO_ROOT / ".release-gate" / "release-gate.sqlite3"
+    if not current.exists() and legacy.exists():
+        return legacy
+    return current
 
 
 def connect() -> sqlite3.Connection:
@@ -66,6 +74,38 @@ def connect() -> sqlite3.Connection:
         );
         CREATE TABLE IF NOT EXISTS scans (
             id TEXT PRIMARY KEY,
+            created_at TEXT NOT NULL,
+            payload TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS lifecycle_runs (
+            id TEXT PRIMARY KEY,
+            created_at TEXT NOT NULL,
+            status TEXT NOT NULL,
+            decision TEXT,
+            location TEXT NOT NULL,
+            payload TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS agent_snapshots (
+            run_id TEXT NOT NULL,
+            agent_id TEXT NOT NULL,
+            ref TEXT NOT NULL,
+            commit_id TEXT NOT NULL,
+            manifest_sha256 TEXT NOT NULL,
+            manifest TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS pinned_trust (
+            repository TEXT PRIMARY KEY,
+            pinned_at TEXT NOT NULL,
+            payload TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS trusted_builders (
+            key_id TEXT PRIMARY KEY,
+            payload TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS lifecycle_verification_records (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            repository TEXT NOT NULL,
+            run_id TEXT NOT NULL,
             created_at TEXT NOT NULL,
             payload TEXT NOT NULL
         );
@@ -207,6 +247,148 @@ def list_scans() -> list[dict[str, Any]]:
             }
         )
     return scans
+
+
+def save_lifecycle_run(run: dict[str, Any]) -> None:
+    with _lock, connect() as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO lifecycle_runs (id, created_at, status, decision, location, payload) VALUES (?, ?, ?, ?, ?, ?)",
+            (run["run_id"], run["created_at"], run["status"], run.get("decision"), run["location"], json.dumps(run, default=str)),
+        )
+        conn.execute("DELETE FROM agent_snapshots WHERE run_id = ?", (run["run_id"],))
+        for snapshot in run.get("snapshots", []):
+            for label, ref in (("baseline", run["base_ref"]), ("candidate", run["head_ref"])):
+                manifest = snapshot.get(label)
+                if not manifest:
+                    continue
+                conn.execute(
+                    "INSERT INTO agent_snapshots (run_id, agent_id, ref, commit_id, manifest_sha256, manifest) VALUES (?, ?, ?, ?, ?, ?)",
+                    (
+                        run["run_id"],
+                        snapshot["agent_id"],
+                        ref,
+                        manifest.get("git_commit", ""),
+                        manifest.get("manifest_sha256", ""),
+                        json.dumps(manifest),
+                    ),
+                )
+
+
+def get_lifecycle_run(run_id: str) -> dict[str, Any] | None:
+    with connect() as conn:
+        row = conn.execute("SELECT payload FROM lifecycle_runs WHERE id = ?", (run_id,)).fetchone()
+    return json.loads(row["payload"]) if row else None
+
+
+def list_lifecycle_runs() -> list[dict[str, Any]]:
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT id, created_at, status, decision, location, payload FROM lifecycle_runs ORDER BY created_at DESC, rowid DESC"
+        ).fetchall()
+    items = []
+    for row in rows:
+        payload = json.loads(row["payload"])
+        items.append(
+            {
+                "run_id": row["id"],
+                "created_at": row["created_at"],
+                "status": row["status"],
+                "decision": row["decision"],
+                "location": row["location"],
+                "base_ref": payload.get("base_ref"),
+                "head_ref": payload.get("head_ref"),
+                "agent_id": payload.get("agent_id"),
+                "agents": [a.get("agent_id") for a in payload.get("agents", [])],
+                "trigger": payload.get("trigger") or {"source": "manual", "label": "Started manually"},
+            }
+        )
+    return items
+
+
+def database_status() -> dict[str, Any]:
+    path = db_path()
+    tables = [
+        "reviews",
+        "components",
+        "evidence",
+        "decisions",
+        "traces",
+        "scans",
+        "lifecycle_runs",
+        "agent_snapshots",
+        "pinned_trust",
+        "lifecycle_verification_records",
+    ]
+    counts = {}
+    with connect() as conn:
+        for table in tables:
+            counts[table] = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+        recent = conn.execute(
+            "SELECT id, created_at, status, decision, location FROM lifecycle_runs ORDER BY created_at DESC LIMIT 5"
+        ).fetchall()
+    return {
+        "path": str(path),
+        "exists": path.exists(),
+        "size_bytes": path.stat().st_size if path.exists() else 0,
+        "tables": counts,
+        "recent_lifecycle_runs": [dict(row) for row in recent],
+    }
+
+
+def get_pinned_trust(repository: str) -> dict[str, Any] | None:
+    with connect() as conn:
+        row = conn.execute("SELECT payload FROM pinned_trust WHERE repository = ?", (repository,)).fetchone()
+    return json.loads(row["payload"]) if row else None
+
+
+def save_pinned_trust(repository: str, payload: dict[str, Any]) -> None:
+    with _lock, connect() as conn:
+        conn.execute(
+            "INSERT OR IGNORE INTO pinned_trust (repository, pinned_at, payload) VALUES (?, ?, ?)",
+            (repository, now(), json.dumps(payload)),
+        )
+
+
+def list_trusted_builders() -> list[dict[str, Any]]:
+    with connect() as conn:
+        rows = conn.execute("SELECT payload FROM trusted_builders").fetchall()
+    return [json.loads(row["payload"]) for row in rows]
+
+
+def save_verification_record(repository: str, run_id: str, payload: Any) -> None:
+    with _lock, connect() as conn:
+        conn.execute(
+            "INSERT INTO lifecycle_verification_records (repository, run_id, created_at, payload) VALUES (?, ?, ?, ?)",
+            (repository, run_id, now(), json.dumps(payload)),
+        )
+
+
+def list_verification_records(repository: str) -> list[Any]:
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT payload FROM lifecycle_verification_records WHERE repository = ? ORDER BY id",
+            (repository,),
+        ).fetchall()
+    return [json.loads(row["payload"]) for row in rows]
+
+
+def list_agent_snapshots() -> list[dict[str, Any]]:
+    with connect() as conn:
+        rows = conn.execute(
+            """
+            SELECT s.run_id, s.agent_id, s.ref, s.commit_id, s.manifest_sha256, s.manifest,
+                   r.location, r.created_at, r.decision
+            FROM agent_snapshots s
+            LEFT JOIN lifecycle_runs r ON r.id = s.run_id
+            ORDER BY r.created_at, s.rowid
+            """
+        ).fetchall()
+    items = []
+    for row in rows:
+        item = dict(row)
+        item["manifest"] = json.loads(item["manifest"])
+        items.append(item)
+    return items
 
 
 def reset() -> None:

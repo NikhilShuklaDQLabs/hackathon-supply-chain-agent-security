@@ -2,12 +2,12 @@ import daisyui from "daisyui";
 
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ["./index.html", "./src/**/*.{ts,tsx}"],
+  content: ["./index.html", "./src/**/*.{ts,tsx}", "./app/**/*.{ts,tsx}"],
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"IBM Plex Sans"', "system-ui", "sans-serif"],
-        mono: ['"IBM Plex Mono"', "ui-monospace", "monospace"],
+        sans: ['"Geist"', "system-ui", "sans-serif"],
+        mono: ['"Geist Mono"', "ui-monospace", "monospace"],
       },
       colors: {
         ink: {
@@ -22,7 +22,7 @@ export default {
         hold: "#f0655b",
         review: "#e3a53b",
         blocked: "#6f95ff",
-        accent: "#5b8cff",
+        accent: "#7c9cff",
       },
     },
   },
@@ -30,7 +30,7 @@ export default {
   daisyui: {
     themes: [
       {
-        releasegate: {
+        meriguard: {
           primary: "#5b8cff",
           secondary: "#3ecfad",
           accent: "#e3a53b",

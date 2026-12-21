@@ -189,7 +189,7 @@ function ComponentsContent({ review }: { review: Review }) {
           </div>
         </Panel>
       )}
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 2xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-4">
           <Panel title="Components" bodyClassName="overflow-x-auto">
             {review.provenance.length === 0 ? (

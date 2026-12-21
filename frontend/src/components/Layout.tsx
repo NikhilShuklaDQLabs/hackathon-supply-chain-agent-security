@@ -1,70 +1,82 @@
 import { useEffect, useMemo, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { api } from "../api";
-import { useReviews } from "../state";
-import type { DecisionName } from "../types";
-import { DecisionChip, DecisionIcon } from "./ui";
+import { getWorkspaceMode } from "../workspaceMode";
+import { rememberedAgent, rememberedRun, rememberRun, selectionSearch } from "../runSelection";
+import { MeerkatLogo } from "./MeerkatAvatar";
+import { lifecycleApi, type RunSummary } from "../lifecycle";
+import {
+  Activity,
+  Boxes,
+  FileCheck2,
+  FlaskConical,
+  GitBranch,
+  LayoutDashboard,
+  Radar,
+  ShieldAlert,
+  Waypoints,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
 
-const nav = [
-  { to: "/", label: "Overview", key: "1" },
-  { to: "/components", label: "Components", key: "2" },
-  { to: "/tools", label: "Tool changes", key: "3" },
-  { to: "/evaluation", label: "Evaluation", key: "4" },
-  { to: "/evidence", label: "Evidence", key: "5" },
-  { to: "/record", label: "Record", key: "6" },
-  { to: "/repositories", label: "Repositories", key: "7" },
+const nav: { to: string; label: string; key: string; icon: LucideIcon; group: string }[] = [
+  { to: "/lifecycle", label: "Agent lifecycle", key: "1", icon: Radar, group: "Connected agents" },
+  { to: "/repositories", label: "Repositories", key: "2", icon: GitBranch, group: "Connected agents" },
+  { to: "/release/overview", label: "Overview", key: "3", icon: LayoutDashboard, group: "Release review" },
+  { to: "/release/components", label: "Components & provenance", key: "4", icon: Boxes, group: "Release review" },
+  { to: "/release/tools", label: "Tool changes", key: "5", icon: Wrench, group: "Release review" },
+  { to: "/release/evaluation", label: "Evaluation", key: "6", icon: FlaskConical, group: "Release review" },
+  { to: "/release/evidence", label: "Evidence", key: "7", icon: Waypoints, group: "Release review" },
+  { to: "/release/issues", label: "Issues", key: "8", icon: ShieldAlert, group: "Release review" },
+  { to: "/release/record", label: "Release record", key: "9", icon: FileCheck2, group: "Release review" },
+  { to: "/system", label: "Release audit", key: "0", icon: Activity, group: "Audit" },
 ];
 
-const scenarioLabels: Record<string, string> = {
-  R1: "R1 baseline",
-  R2_before_records: "R2 as submitted",
-  R2_after_records: "R2 after verification records",
-  R3_patched: "R3 patched",
-};
+const navGroups = ["Connected agents", "Release review", "Audit"];
 
-function reviewLabel(item: { release: string; scenario: string | null; source: { location: string; base_ref: string; head_ref: string } | null; created_at: string }) {
-  if (item.scenario && scenarioLabels[item.scenario]) return scenarioLabels[item.scenario];
-  if (item.source) {
-    const name = item.source.location.replace(/\/$/, "").split("/").pop();
-    return `${name} · ${item.source.base_ref} → ${item.source.head_ref}`;
-  }
-  return `${item.release} · ${new Date(item.created_at).toLocaleTimeString()}`;
+function currentSelection(search: string) {
+  const params = new URLSearchParams(search);
+  const run = params.get("run") || rememberedRun();
+  const agent = params.get("agent") || rememberedAgent();
+  return selectionSearch(run, agent);
+}
+
+function runLabel(item: RunSummary) {
+  const name = item.location.replace(/\/$/, "").replace(/\.git$/, "").split("/").pop();
+  return `${name} · ${item.base_ref.slice(0, 7)} → ${item.head_ref.slice(0, 7)}`;
 }
 
 function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { reviews, selectReview } = useReviews();
   const navigate = useNavigate();
   const location = useLocation();
   const [query, setQuery] = useState("");
+  const [runs, setRuns] = useState<RunSummary[]>([]);
+
+  useEffect(() => {
+    if (!open) return;
+    setQuery("");
+    lifecycleApi.runs().then((items) => setRuns(items.slice(0, 12))).catch(() => setRuns([]));
+  }, [open]);
 
   const items = useMemo(() => {
+    const search = currentSelection(location.search);
     const pages = nav.map((item) => ({
       id: `page-${item.to}`,
       label: `Go to ${item.label}`,
       hint: "page",
-      run: () => navigate({ pathname: item.to, search: location.search }),
+      run: () => navigate({ pathname: item.to, search }),
     }));
-    const seen = new Set<string>();
-    const revs = reviews
-      .filter((r) => {
-        const key = r.scenario ?? r.review_id;
-        if (r.scenario && seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      })
-      .map((r) => ({
-        id: `review-${r.review_id}`,
-        label: `Open ${reviewLabel(r)}`,
-        hint: r.decision,
-        run: () => selectReview(r.review_id),
-      }));
-    return [...pages, ...revs].filter((item) => item.label.toLowerCase().includes(query.toLowerCase()));
-  }, [reviews, query, navigate, location.search, selectReview]);
-
-  useEffect(() => {
-    if (open) setQuery("");
-  }, [open]);
+    const runItems = runs.map((item) => ({
+      id: `run-${item.run_id}`,
+      label: `Open run ${runLabel(item)}`,
+      hint: item.decision ?? item.status,
+      run: () => {
+        rememberRun(item.run_id);
+        navigate({ pathname: "/release/overview", search: selectionSearch(item.run_id, rememberedAgent()) });
+      },
+    }));
+    return [...pages, ...runItems].filter((item) => item.label.toLowerCase().includes(query.toLowerCase()));
+  }, [runs, query, navigate, location.search]);
 
   return (
     <AnimatePresence>
@@ -79,7 +91,7 @@ function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void 
           <motion.div
             role="dialog"
             aria-label="Command palette"
-            className="panel w-full max-w-xl overflow-hidden shadow-2xl"
+            className="palette w-full max-w-xl overflow-hidden shadow-2xl"
             initial={{ y: -12, opacity: 0, scale: 0.98 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: -8, opacity: 0 }}
@@ -87,8 +99,8 @@ function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void 
           >
             <input
               autoFocus
-              className="w-full border-b border-ink-700 bg-transparent px-4 py-3 text-sm outline-none"
-              placeholder="Search pages and reviews"
+              className="w-full border-b border-white/10 bg-transparent px-5 py-4 text-sm outline-none placeholder:text-slate-500"
+              placeholder="Search pages and lifecycle runs"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={(event) => {
@@ -105,7 +117,7 @@ function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void 
                 <li key={item.id}>
                   <button
                     type="button"
-                    className="flex w-full items-center justify-between px-4 py-2 text-left text-sm hover:bg-white/5"
+                    className="mx-2 flex w-[calc(100%-1rem)] items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm transition-colors hover:bg-accent/10"
                     onClick={() => {
                       item.run();
                       onClose();
@@ -124,13 +136,21 @@ function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void 
   );
 }
 
+function pageTitle(pathname: string) {
+  if (pathname === "/system") return "Release audit";
+  if (pathname === "/repositories") return "Repository connection";
+  const item = nav.find((entry) => entry.to === pathname);
+  if (item && item.group === "Release review") return `Release review · ${item.label}`;
+  return "Agent security lifecycle";
+}
+
 export default function Layout() {
-  const { review, reviews, selectReview, resetDemo, setReview } = useReviews();
   const location = useLocation();
   const navigate = useNavigate();
   const [palette, setPalette] = useState(false);
-  const [resetting, setResetting] = useState(false);
-  const [supplying, setSupplying] = useState(false);
+  const presentation = getWorkspaceMode() === "presentation";
+  const search = currentSelection(location.search);
+  const runId = new URLSearchParams(location.search).get("run") || rememberedRun();
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -143,203 +163,130 @@ export default function Layout() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const withReview = (pathname: string) => ({
-    pathname,
-    search: review ? `?review=${encodeURIComponent(review.review_id)}` : location.search,
-  });
-
-  const options = useMemo(() => {
-    const latestByScenario = new Map<string, (typeof reviews)[number]>();
-    const others: typeof reviews = [];
-    for (const item of reviews) {
-      if (item.scenario && scenarioLabels[item.scenario]) {
-        // The list is newest first, so overwriting keeps the earliest review of each demo scenario.
-        latestByScenario.set(item.scenario, item);
-      } else {
-        others.push(item);
-      }
-    }
-    if (review?.scenario && scenarioLabels[review.scenario]) {
-      // A rerun of a demo scenario is represented by that scenario's entry, using the open review.
-      latestByScenario.set(review.scenario, {
-        review_id: review.review_id,
-        release: review.release,
-        decision: review.decision,
-        created_at: review.created_at ?? "",
-        scenario: review.scenario,
-        fired_rules: review.fired_rules.map((r) => r.id),
-        source: review.source,
-      });
-    }
-    const ordered = ["R1", "R2_before_records", "R2_after_records", "R3_patched"]
-      .map((key) => latestByScenario.get(key))
-      .filter((item): item is NonNullable<typeof item> => Boolean(item));
-    const scenarioListed = Boolean(review?.scenario && scenarioLabels[review.scenario] && ordered.some((r) => r.scenario === review.scenario));
-    if (review && !scenarioListed && !ordered.some((r) => r.review_id === review.review_id) && !others.some((r) => r.review_id === review.review_id)) {
-      others.unshift({
-        review_id: review.review_id,
-        release: review.release,
-        decision: review.decision,
-        created_at: review.created_at ?? "",
-        scenario: review.scenario ?? null,
-        fired_rules: review.fired_rules.map((r) => r.id),
-        source: review.source,
-      });
-    }
-    return { ordered, others: others.slice(0, 12) };
-  }, [reviews, review]);
-
-  const supplyRecord = async () => {
-    if (!review) return;
-    setSupplying(true);
-    try {
-      const record = await api.sampleRecord("verification_record_R2");
-      const next = await api.supplyRecords(review.review_id, record);
-      setReview(next);
-      navigate({ pathname: "/components", search: `?review=${next.review_id}` });
-    } catch (err) {
-      window.alert(err instanceof Error ? err.message : String(err));
-    } finally {
-      setSupplying(false);
-    }
-  };
-
   return (
-    <div className="min-h-screen bg-ink-950 text-slate-200">
+    <div className="app-shell min-h-screen text-slate-200">
       <div className="flex min-h-screen">
-        <aside className="hidden w-60 shrink-0 flex-col border-r border-ink-700 bg-ink-900 lg:flex">
-          <div className="flex items-center gap-2.5 px-5 py-5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-accent/50 bg-accent/10">
-              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4 4h16v6H4zM4 14h16v6H4z" fill="none" stroke="#5b8cff" strokeWidth="2" />
-                <path d="M9 7h6M9 17h6" stroke="#3ecfad" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-            </div>
+        <aside className="sidebar sticky top-0 hidden h-screen w-64 shrink-0 flex-col lg:flex">
+          <div className="flex items-center gap-3 px-5 pb-5 pt-6">
+            <NavLink to="/welcome" className="flex h-11 w-11 items-center justify-center" aria-label="Open entry screen">
+              <MeerkatLogo size={44} />
+            </NavLink>
             <div>
-              <div className="text-sm font-semibold text-white">Release Gate</div>
-              <div className="text-[11px] text-slate-500">AI supply chain review</div>
+              <div className="text-[15px] font-semibold tracking-tight text-white">MeriGuard</div>
+              <div className="text-[11px] text-slate-500">Agent security scanner</div>
             </div>
           </div>
-          <nav className="flex flex-col gap-0.5 px-3" aria-label="Primary">
-            {nav.map((item) => (
-              <NavLink
-                key={item.to}
-                to={withReview(item.to)}
-                end={item.to === "/"}
-                className={({ isActive }) =>
-                  `flex items-center justify-between rounded-md px-3 py-2 text-sm transition-colors ${
-                    isActive ? "bg-white/[0.07] font-medium text-white" : "text-slate-400 hover:bg-white/[0.04] hover:text-slate-200"
-                  }`
-                }
-              >
-                <span>{item.label}</span>
-              </NavLink>
+          <nav className="flex flex-col gap-5 overflow-y-auto px-3" aria-label="Primary">
+            {navGroups.map((group) => (
+              <div key={group} className="flex flex-col gap-1">
+                <div className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">{group}</div>
+                {nav
+                  .filter((item) => item.group === group)
+                  .map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <NavLink
+                        key={item.to}
+                        to={{ pathname: item.to, search }}
+                        className={({ isActive }) =>
+                          `nav-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${
+                            isActive ? "is-active font-medium text-white" : "text-slate-400 hover:bg-white/[0.04] hover:text-slate-100"
+                          }`
+                        }
+                      >
+                        <span className="nav-icon flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/5 bg-white/[0.03]">
+                          <Icon size={14} />
+                        </span>
+                        <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                        <span className="mono text-[10px] text-slate-600">{item.key}</span>
+                      </NavLink>
+                    );
+                  })}
+              </div>
             ))}
           </nav>
-          <div className="mt-auto space-y-3 border-t border-ink-700 p-4 text-xs text-slate-500">
-            <div className="flex items-center gap-2">
-              <span className="h-1.5 w-1.5 rounded-full bg-pass" />
-              Synthetic sample data
+          <div className="mt-auto space-y-3 p-4 text-xs text-slate-500">
+            <div className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-3.5">
+              <div className="flex items-center gap-2 text-slate-300">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-pass opacity-50" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-pass" />
+                </span>
+                {presentation ? "Presentation · from scratch" : "Demo workspace"}
+              </div>
+              <div className="mt-1.5">Decision engine: deterministic rules</div>
+              {runId && <div className="mono mt-1.5 truncate text-[11px]">Selected run {runId}</div>}
             </div>
-            <div>Decision engine: deterministic rules</div>
-            <button
-              type="button"
-              className="btn-rg w-full"
-              disabled={resetting}
-              onClick={async () => {
-                setResetting(true);
-                try {
-                  await resetDemo();
-                  navigate("/");
-                } finally {
-                  setResetting(false);
-                }
-              }}
-            >
-              {resetting ? "Resetting…" : "Reset demo"}
-            </button>
+            <NavLink to="/welcome" className="btn-rg w-full">
+              Switch workspace
+            </NavLink>
           </div>
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 border-b border-ink-700 bg-ink-950/90 backdrop-blur">
-            <div className="flex flex-wrap items-center gap-3 px-4 py-3 lg:px-6">
-              <div className="font-semibold text-white lg:hidden">Release Gate</div>
-              <label className="flex min-w-0 items-center gap-2">
-                <span className="hidden text-xs text-slate-500 sm:inline">Review</span>
-                <select
-                  aria-label="Select review"
-                  className="input-rg max-w-[290px]"
-                  value={review?.review_id ?? ""}
-                  onChange={(event) => selectReview(event.target.value)}
-                >
-                  <optgroup label="Demo scenarios">
-                    {options.ordered.map((item) => (
-                      <option key={item.review_id} value={item.review_id}>
-                        {reviewLabel(item)} — {item.decision.toUpperCase()}
-                      </option>
-                    ))}
-                  </optgroup>
-                  {options.others.length > 0 && (
-                    <optgroup label="Other reviews">
-                      {options.others.map((item) => (
-                        <option key={item.review_id} value={item.review_id}>
-                          {reviewLabel(item)} — {item.decision.toUpperCase()}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                </select>
-              </label>
-              {review && (
-                <span className="hidden items-center gap-2 text-xs text-slate-400 md:flex">
-                  <span className="mono rounded border border-ink-700 px-2 py-1">
-                    {review.source ? `${review.source.base_ref} → ${review.source.head_ref}` : `${review.release} vs ${review.baseline}`} · {review.agent}
-                  </span>
-                  <DecisionChip decision={review.decision} />
+          <header className="topbar sticky top-0 z-30">
+            <div className="flex flex-wrap items-center gap-3 px-4 py-3 lg:px-7">
+              <NavLink to="/welcome" className="flex items-center gap-2 font-semibold text-white lg:hidden" aria-label="Open entry screen">
+                <MeerkatLogo size={32} />
+                MeriGuard
+              </NavLink>
+              <div className="hidden min-w-0 items-center gap-2 text-xs text-slate-400 sm:flex">
+                <span className="h-1.5 w-1.5 rounded-full bg-pass shadow-[0_0_8px_rgba(62,207,173,0.8)]" />
+                <span className="text-slate-500">Workspace</span>
+                <span className="text-slate-600">/</span>
+                <span className="text-slate-200">{pageTitle(location.pathname)}</span>
+                <span className="rounded-full border border-white/10 px-2 py-0.5 text-[10px] uppercase tracking-wide text-slate-400">
+                  {presentation ? "From scratch" : "Demo"}
                 </span>
-              )}
+              </div>
               <div className="ml-auto flex flex-wrap items-center gap-2">
                 <button type="button" className="btn-rg" onClick={() => setPalette(true)} aria-label="Open command palette">
-                  <span className="mono text-xs text-slate-400">⌘K</span>
+                  <span className="hidden text-xs text-slate-400 sm:inline">Search</span>
+                  <span className="mono rounded-md border border-white/10 bg-black/20 px-1.5 py-0.5 text-[10px] text-slate-400">⌘K</span>
                 </button>
-                <button
-                  type="button"
-                  className="btn-rg"
-                  onClick={() => navigate(withReview("/repositories"))}
-                >
-                  Connect repository
+                <button type="button" className="btn-rg" onClick={() => navigate({ pathname: "/lifecycle", search })}>
+                  <GitBranch size={14} /> Connect repository
                 </button>
-                {review && review.release === "R2" && review.evaluation_skipped && !review.source && (
-                  <button type="button" className="btn-rg" disabled={supplying} onClick={supplyRecord}>
-                    {supplying ? "Verifying…" : "Supply record"}
-                  </button>
-                )}
-                {review && (
-                  <a className="btn-rg primary" href={api.recordUrl(review.review_id)} download>
+                {runId && (
+                  <a className="btn-rg primary" href={lifecycleApi.recordUrl(runId)} download>
                     Export record
                   </a>
                 )}
               </div>
             </div>
-            <nav className="flex flex-wrap gap-x-1 px-3 lg:hidden" aria-label="Sections">
-              {nav.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={withReview(item.to)}
-                  end={item.to === "/"}
-                  className={({ isActive }) =>
-                    `whitespace-nowrap border-b-2 px-3 py-2 text-sm ${isActive ? "border-accent text-white" : "border-transparent text-slate-400"}`
-                  }
-                >
-                  {item.label}
-                </NavLink>
-              ))}
+            <nav className="mobile-nav flex gap-1 overflow-x-auto px-3 pb-2 lg:hidden" aria-label="Sections">
+              {nav.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={{ pathname: item.to, search }}
+                    className={({ isActive }) =>
+                      `flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs transition-colors ${
+                        isActive ? "border-accent/50 bg-accent/15 text-white" : "border-white/[0.06] bg-white/[0.02] text-slate-400"
+                      }`
+                    }
+                  >
+                    <Icon size={13} />
+                    {item.label}
+                  </NavLink>
+                );
+              })}
             </nav>
           </header>
-          <main className="grid-bg flex-1 px-4 py-5 lg:px-6">
-            <div className="mx-auto max-w-[1400px]">
-              <Outlet />
+          <main className="grid-bg min-w-0 flex-1 px-4 py-6 lg:px-7 lg:py-7">
+            <div className="mx-auto max-w-[1440px]">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={location.pathname}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <Outlet />
+                </motion.div>
+              </AnimatePresence>
             </div>
           </main>
         </div>
@@ -347,8 +294,4 @@ export default function Layout() {
       <CommandPalette open={palette} onClose={() => setPalette(false)} />
     </div>
   );
-}
-
-export function DecisionMark({ decision }: { decision: DecisionName }) {
-  return <DecisionIcon decision={decision} />;
 }

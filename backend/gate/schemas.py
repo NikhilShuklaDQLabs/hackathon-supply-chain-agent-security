@@ -10,6 +10,8 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
+from .config import env
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 ComponentType = Literal["model", "dataset", "mcp_server", "prompt"]
@@ -36,8 +38,8 @@ EXIT_CODES: dict[str, int] = {"pass": 0, "review": 10, "hold": 20}
 
 
 def data_dir() -> Path:
-    """Sample data location; override with RELEASE_GATE_DATA_DIR to use another data set."""
-    override = os.environ.get("RELEASE_GATE_DATA_DIR")
+    """Sample data location; override with MERIGUARD_DATA_DIR to use another data set."""
+    override = env("DATA_DIR")
     return Path(override).expanduser().resolve() if override else REPO_ROOT / "data"
 
 

@@ -13,6 +13,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 from urllib.parse import urlparse
 
+from .config import env
 from .schemas import REPO_ROOT, ReleaseManifest, TrustedManifest
 
 GITHUB_URL = re.compile(r"^(?:https://github\.com/|git@github\.com:)([\w.-]+)/([\w.-]+?)(?:\.git)?/?$")
@@ -20,7 +21,7 @@ REF_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/\-]*$")
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", ".next"}
 MAX_FILE_BYTES = 5_000_000
 
-CACHE_ROOT = Path(os.environ.get("RELEASE_GATE_CACHE", REPO_ROOT / ".release-gate"))
+CACHE_ROOT = Path(env("CACHE", str(REPO_ROOT / ".release-gate")))
 
 
 class ScanError(ValueError):

@@ -5,6 +5,7 @@ import { useReviews } from "../state";
 import type { ScanResult, ScanSide } from "../types";
 import { Chip, Panel, shortHash } from "../components/ui";
 import { PageTitle } from "./shared";
+import { isInPresentationSession } from "../workspaceMode";
 
 function Side({ title, side }: { title: string; side: ScanSide }) {
   return (
@@ -108,7 +109,7 @@ export default function Repositories() {
     }
   };
 
-  const repositoryReviews = reviews.filter((review) => review.source);
+  const repositoryReviews = reviews.filter((review) => review.source && isInPresentationSession(review.created_at));
 
   return (
     <div className="space-y-4">
@@ -192,7 +193,7 @@ export default function Repositories() {
                 <div className="text-sm text-slate-300">
                   Discovered inventory for <span className="mono">{scan.location}</span>
                 </div>
-                <button type="button" className="btn-rg primary" onClick={() => navigate("/")}>
+                <button type="button" className="btn-rg primary" onClick={() => navigate("/overview")}>
                   Open review
                 </button>
               </div>
@@ -253,6 +254,7 @@ export default function Repositories() {
                       </span>
                       <Chip tone={review.decision === "pass" ? "pass" : review.decision === "hold" ? "hold" : "review"}>
                         {review.decision}
+                        {review.decision === "hold" && " · release blocked"}
                       </Chip>
                     </button>
                   </li>

@@ -32,7 +32,7 @@ function ScenarioCards({ current }: { current: Review }) {
         return (
           <Link
             key={key}
-            to={link(link("/").pathname, { review: item.review_id })}
+            to={link("/overview", { review: item.review_id })}
             className={`panel block p-4 transition-colors hover:border-ink-600 ${active ? "border-accent ring-1 ring-accent/40" : ""}`}
           >
             <div className="flex items-center justify-between gap-2">
@@ -161,7 +161,10 @@ function OverviewContent({ review }: { review: Review }) {
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-baseline gap-3">
-              <span className={`text-3xl font-semibold tracking-wide ${decisionColor}`}>{review.decision.toUpperCase()}</span>
+              <span className={`text-3xl font-semibold tracking-wide ${decisionColor}`}>
+                {review.decision.toUpperCase()}
+                {review.decision === "hold" && <span className="ml-2 text-base font-normal normal-case tracking-normal opacity-80">· release blocked</span>}
+              </span>
               <span className="text-slate-400">{review.explanation.headline}</span>
             </div>
             <p className="mt-2 max-w-4xl text-[15px] text-slate-200">{review.explanation.summary}</p>

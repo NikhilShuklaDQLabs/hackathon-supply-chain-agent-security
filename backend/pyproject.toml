@@ -1,7 +1,7 @@
 [project]
-name = "release-gate"
+name = "meriguard"
 version = "0.1.0"
-description = "Release review tool for AI component provenance and automated agent safety evaluation"
+description = "MeriGuard release review for AI component provenance and automated agent safety evaluation"
 requires-python = ">=3.11"
 dependencies = [
   "fastapi>=0.115",
@@ -9,6 +9,7 @@ dependencies = [
   "pydantic>=2.7",
   "PyYAML>=6.0",
   "langgraph>=1.0",
+  "cryptography>=42",
 ]
 
 [project.optional-dependencies]
@@ -16,6 +17,7 @@ dev = ["pytest>=8", "httpx>=0.27"]
 
 [project.scripts]
 gate = "gate.cli:main"
+meriguard = "gate.cli:main"
 
 [build-system]
 requires = ["setuptools>=68"]

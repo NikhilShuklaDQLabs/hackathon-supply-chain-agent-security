@@ -73,7 +73,7 @@ def print_compare(results: dict[str, dict]) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="gate", description="Release Gate for AI agent releases")
+    parser = argparse.ArgumentParser(prog="gate", description="MeriGuard release review for AI agents")
     sub = parser.add_subparsers(dest="command", required=True)
 
     review = sub.add_parser("review", help="review one release")
@@ -92,6 +92,16 @@ def build_parser() -> argparse.ArgumentParser:
     scan.add_argument("--base", required=True)
     scan.add_argument("--head", required=True)
     scan.add_argument("--records", nargs="*", default=[])
+
+    lifecycle = sub.add_parser("lifecycle", help="review agents in a connected repository between two refs")
+    lifecycle.add_argument("location", help="local path or GitHub URL of the agent repository")
+    lifecycle.add_argument("--base", default="v1.0")
+    lifecycle.add_argument("--head", required=True)
+    lifecycle.add_argument("--agent", default=None, help="limit the review to one agent id")
+    lifecycle.add_argument("--records", nargs="*", default=[], help="signed verification record JSON files")
+    lifecycle.add_argument("--json", action="store_true", help="print the JSON release record")
+    lifecycle.add_argument("--output", default=None, help="write the JSON release record to this file")
+    lifecycle.add_argument("--ci-exit", action="store_true", help="return 1 instead of 10 or 20 when the decision is review or hold")
 
     sub.add_parser("releases", help="list releases")
     return parser
@@ -140,6 +150,44 @@ def main(argv: list[str] | None = None) -> int:
         print(f"repository: {args.location}  {args.base} ({output['scan']['base']['commit'][:12]}) -> {args.head} ({output['scan']['head']['commit'][:12]})")
         print_review(result)
         return EXIT_CODES[result["decision"]]
+    if args.command == "lifecycle":
+        from pathlib import Path
+
+        from . import lifecycle
+
+        records = [json.loads(Path(path).read_text()) for path in args.records]
+        run = lifecycle.start_run(
+            args.location,
+            args.base,
+            args.head,
+            args.agent,
+            wait=True,
+            verification_records=records,
+        )
+        if run["status"] != "completed":
+            print(f"run failed: {run.get('error')}")
+            return 1 if args.ci_exit else 2
+        record = run["release_record"]
+        if args.output:
+            Path(args.output).write_text(json.dumps(record, indent=2))
+        if args.json:
+            print(json.dumps(record, indent=2))
+        else:
+            print(f"MeriGuard lifecycle run {run['run_id']}: {args.location}  {args.base} -> {args.head}")
+            for agent in run["agents"]:
+                rules = ", ".join(rule["id"] for rule in agent["rules"])
+                print(f"{agent['name']} v{agent['version']}: {agent['decision'].upper()} rules: {rules}")
+                print(f"  {agent['explanation']['summary']}")
+                if agent["evaluation_skipped"]:
+                    print(f"  {agent['evaluation_skipped_reason']}")
+            print(f"decision: {run['decision'].upper()}")
+            print(f"record sha256: {record['record_sha256']}")
+        code = EXIT_CODES[run["decision"]]
+        if args.ci_exit:
+            code = 0 if run["decision"] == "pass" else 1
+        if not args.json:
+            print(f"exit code {code}")
+        return code
     return 2
 
 

@@ -5,6 +5,10 @@ __pycache__/
 *.egg-info/
 node_modules/
 frontend/dist/
+frontend/.next/
+frontend/.next-build/
+frontend/next-env.d.ts
+frontend/*.tsbuildinfo
 .release-gate/
 *.sqlite3
 .DS_Store

@@ -41,6 +41,7 @@ export function DecisionChip({ decision, className = "" }: { decision: DecisionN
     >
       <DecisionIcon decision={decision} size={13} />
       {decision}
+      {decision === "hold" && <span className="font-normal normal-case tracking-normal opacity-80">· release blocked</span>}
     </span>
   );
 }
@@ -153,9 +154,9 @@ export function Panel({
   return (
     <section className={`panel min-w-0 ${className}`}>
       {(title || actions) && (
-        <div className="panel-header">
-          <div className="text-[13px] font-semibold text-slate-100">{title}</div>
-          {actions && <div className="flex items-center gap-2">{actions}</div>}
+        <div className="panel-header flex-wrap">
+          <div className="text-sm font-semibold tracking-tight text-slate-100">{title}</div>
+          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
       )}
       <div className={bodyClassName}>{children}</div>
@@ -177,9 +178,9 @@ export function Metric({
   const color =
     tone === "pass" ? "text-pass" : tone === "hold" ? "text-hold" : tone === "review" ? "text-review" : tone === "blocked" ? "text-blocked" : "text-slate-100";
   return (
-    <div className="panel px-4 py-3">
-      <div className="text-xs text-slate-400">{label}</div>
-      <div className={`mt-1 mono text-2xl font-semibold ${color}`}>{value}</div>
+    <div className="panel metric-card px-4 py-4">
+      <div className="text-xs font-medium text-slate-400">{label}</div>
+      <div className={`mt-1.5 text-[1.65rem] font-semibold tracking-tight tabular-nums ${color}`}>{value}</div>
       {hint && <div className="mt-0.5 text-xs text-slate-500">{hint}</div>}
     </div>
   );
